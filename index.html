@@ -246,10 +246,11 @@ const nordTrack=new THREE.Group();trackRoot.add(nordTrack);nordTrack.visible=fal
 function addLowerTerrain(group,y){
  const terrain=new THREE.Mesh(new THREE.PlaneGeometry(2600,2600),grass);
  terrain.rotation.x=-Math.PI/2;terrain.position.y=y;terrain.receiveShadow=true;
+ terrain.renderOrder=-2;
  group.add(terrain);return terrain;
 }
 addLowerTerrain(mountainTrack,-38);
-addLowerTerrain(nordTrack,-42);
+addLowerTerrain(nordTrack,-85);
 function makeLoop(raw,closed=true){return new THREE.CatmullRomCurve3(raw.map(v=>new THREE.Vector3(v[0],Number(v[2]||0),v[1])),closed,'catmullrom',.12)}
 function addCourseSurface(group,c,width=18,count=900,wallHeight=1.05){
  const pts=Array.from({length:count+1},(_,i)=>c.getPointAt(i/count));
@@ -327,7 +328,7 @@ for(let i=0;i<240 && distantMountainTreesPlaced<90;i++){
 const nordRaw=[
  [-390,-300],[-260,-390],[-80,-430],[110,-410],[285,-330],[390,-190],
  [430,-20],[395,155],[300,300],[145,405],[-35,435],[-220,385],
- [-365,285],[-440,125],[-455,-55],[-420,-220],[-390,-300]
+ [-365,285],[-440,125],[-455,-55],[-420,-220]
 ];
 const nordElevated=nordRaw.map((v,i)=>[v[0],v[1],8+22*Math.sin(2*Math.PI*i/nordRaw.length)+6*Math.sin(6*Math.PI*i/nordRaw.length)]);
 const nordCurve=makeLoop(nordElevated);
@@ -515,7 +516,8 @@ let courseKeys=['CITY','FUJI','MOUNTAIN','NORD'],courseIndex=0;
 function switchCourse(){
  courseIndex=(courseIndex+1)%courseKeys.length;const name=courseKeys[courseIndex];
  originalTrack.visible=name==='CITY';fujiTrack.visible=name==='FUJI';mountainTrack.visible=name==='MOUNTAIN';nordTrack.visible=name==='NORD';
- ground.visible=name==='CITY'||name==='FUJI';
+ ground.visible=(name==='CITY'||name==='FUJI');
+ if(name==='MOUNTAIN'||name==='NORD'){ground.visible=false;}
  const d=courseDefs[name].data;curve=d.curve;samples=d.samples;activeTrackWidth=d.width;startP=d.start;startT=d.tangent;courseName=name;
  car.position.set(startP.x,startP.y||0,startP.z);car.rotation.set(-Math.atan2(startT.y||0,Math.hypot(startT.x,startT.z)),Math.atan2(-startT.x,-startT.z),0);bodyVisual.rotation.set(0,0,0);bodyPitch=0;bodyRoll=0;speed=0;gear=1;engineRPM=850;slipAmount=0;lateralVelocity=0;yawRate=0;shiftTimer=0;elapsed=0;releaseControls();updateBrakeLamps();$('trackBtn').textContent=courseName==='NORD'?'COURSE: NORD (APPROX.)':`COURSE: ${courseName}`;$('lap').textContent='TIME 00:00.0';$('speed').textContent='000';updateAudio();
 }
