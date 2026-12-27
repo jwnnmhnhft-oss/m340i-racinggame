@@ -448,7 +448,7 @@ const vehicleSpecs={
  // 500 Nm from 1,800-5,000 rpm, 1,730 kg, 8HP ratios and 2.813 final drive.
  // Tire rolling radius uses the rear 255/35R19 nominal geometry; effective loaded
  // radius and detailed torque-curve shape remain simulation estimates.
- M340i:{label:'BMW M340i xDrive G20 LCI',paint:0x173b69,scale:[1,1,1],accel:1,top:360,grip:1.02,steer:1,gears:8,wheelbase:2.85,trackFront:1.580,trackRear:1.570,weight:1730,power:285000,torque:500,peakTorqueRPM:3000,redline:7000,ratios:[5.250,3.360,2.172,1.720,1.316,1.000,.822,.640],finalDrive:2.813,wheelRadius:.3305,efficiency:.88,drivetrain:'xDrive',torqueCurve:[[850,330],[1200,420],[1800,500],[2500,500],[3500,500],[4500,500],[5000,500],[5500,485],[5800,468],[6200,455],[6600,435],[7000,400]],shiftRPM:6500,brake:9.4,maxLatG:1.08,tractionG:.92,cdA:.64,rollingResistance:.012},
+ M340i:{label:'BMW M340i xDrive G20 LCI',paint:0x173b69,scale:[1,1,1],accel:1,top:360,grip:1.02,steer:1,gears:8,wheelbase:2.85,trackFront:1.580,trackRear:1.570,weight:1730,power:285000,torque:500,peakTorqueRPM:3000,redline:7000,ratios:[5.250,3.360,2.172,1.720,1.316,1.000,.822,.640],finalDrive:2.813,wheelRadius:.3305,efficiency:.88,drivetrain:'xDrive',torqueCurve:[[850,330],[1200,420],[1800,500],[2500,500],[3500,500],[4500,500],[5000,500],[5500,485],[5800,468],[6200,455],[6600,435],[7000,400]],shiftRPM:6500,brake:9.4,maxLatG:1.08,tractionG:.92,cdA:.64,rollingResistance:.012,cgHeight:.54,loadSensitivity:.12,suspension:{pitchDamping:4.2,rollDamping:4.8,pitchGain:.042,rollGain:.062},frontGripShare:.49,understeer:.10},
  M3:{label:'BMW M3 Competition',paint:0x9b1720,scale:[1.045,1.015,1.015],accel:1.16,top:1.08,grip:1.08,steer:1.02,gears:8,wheelbase:2.857},
  '911':{label:'Porsche 911 Carrera S',paint:0xd8d5c8,scale:[.96,.94,.88],accel:1.08,top:1.04,grip:1.16,steer:1.12,gears:8,wheelbase:2.45},
  GR86:{label:'Toyota GR86 RZ 6AT',paint:0x8d1721,scale:[.91,.91,.89],accel:1,top:226,grip:1.0,steer:1.12,gears:6,wheelbase:2.575,weight:1290,power:173000,torque:250,peakTorqueRPM:3700,redline:7400,ratios:[3.538,2.060,1.404,1.000,.713,.582],finalDrive:3.909,wheelRadius:.323,efficiency:.86,torqueCurve:[[850,190],[1500,205],[2500,225],[3700,250],[4500,248],[5500,238],[6500,220],[7000,210],[7400,190]],shiftRPM:7100,brake:8.7,maxLatG:1.08}
@@ -460,7 +460,8 @@ $('carBtn').addEventListener('click',()=>{const keys=Object.keys(vehicleSpecs),i
 const WHEELBASE=2.85,MAX_STEER=.60,MAX_LAT_G=1.50,MAX_SPEED=83.333,ACCEL=6.8,BRAKE=9.5;
 const spec=()=>vehicleSpecs[selectedCar];
 function engineTorqueAt(rpm){const c=spec().torqueCurve;if(!c)return null;if(rpm<=c[0][0])return c[0][1];for(let i=1;i<c.length;i++){if(rpm<=c[i][0]){const a=c[i-1],b=c[i],t=(rpm-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*t;}}return c[c.length-1][1];}
-function engineAccel(){const v=spec();if(!v.torqueCurve)return ACCEL*v.accel;const wheelRPM=Math.max(850,speed/(2*Math.PI*v.wheelRadius)*60);const rpm=wheelRPM*v.ratios[gear-1]*v.finalDrive;if(rpm>v.redline*1.015)return 0;const torque=engineTorqueAt(Math.min(v.redline,rpm));const converter=speed<8?1.10:1;const wheelForce=torque*v.ratios[gear-1]*v.finalDrive*v.efficiency*converter/v.wheelRadius;const rawAccel=wheelForce/v.weight;return v.tractionG?Math.min(rawAccel,v.tractionG*9.81):rawAccel;}
+function drivetrainRPM(g=gear){const v=spec();if(!v.torqueCurve)return 850;const wheelRPM=speed/(2*Math.PI*v.wheelRadius)*60;return Math.max(850,wheelRPM*v.ratios[g-1]*v.finalDrive);}
+function engineAccel(){const v=spec();if(!v.torqueCurve)return ACCEL*v.accel;const rpm=drivetrainRPM();if(rpm>v.redline*1.015)return 0;const torque=engineTorqueAt(Math.min(v.redline,rpm));/* Torque-converter multiplication fades as the car gains speed. */const converter=1+.48*Math.exp(-Math.pow(speed/4.8,1.35));const wheelForce=torque*v.ratios[gear-1]*v.finalDrive*v.efficiency*converter/v.wheelRadius;const rawAccel=wheelForce/v.weight;return v.tractionG?Math.min(rawAccel,v.tractionG*9.81):rawAccel;}
 function longitudinalResistance(){const v=spec();if(!v.torqueCurve)return 0;const rho=1.225;const aero=.5*rho*(v.cdA||.64)*speed*speed/v.weight;const rolling=(v.rollingResistance||.012)*9.81;return aero+rolling;}
 let startP=curve.getPointAt(.02),startT=curve.getTangentAt(.02);let courseName="CITY";car.position.set(startP.x,0,startP.z);startT=startT.clone().multiplyScalar(-1);car.rotation.y=Math.atan2(-startT.x,-startT.z);
 let speed=0,steerInput=0,steerAxis=0,steerAngle=0,gas=false,braking=false,reverseMode=false,reverseRequest=false,L=false,R=false,started=false,paused=false,elapsed=0,prev=performance.now(),yawRate=0,lateralVelocity=0;
@@ -721,8 +722,17 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.
  // Braking/acceleration consumes part of the same grip budget (friction circle).
  const requestedLateralG=Math.abs(desiredYaw*v/9.81);
  const longitudinalGForTyres=Math.abs(longitudinal/9.81);
- const lateralGripG=Math.sqrt(Math.max(.20,((spec().maxLatG||MAX_LAT_G)*spec().grip)*((spec().maxLatG||MAX_LAT_G)*spec().grip)-
-   Math.min(longitudinalGForTyres,(spec().maxLatG||MAX_LAT_G)*spec().grip*.98)**2));
+ const baseTireLimit=(spec().maxLatG||MAX_LAT_G)*spec().grip;
+ // Load transfer: acceleration/braking shifts axle load; cornering shifts load
+ // across the tyres. Load sensitivity prevents transferred load from creating
+ // unrealistically more total grip on the heavily loaded outside tyres.
+ const dyn=spec().suspension?spec():null;
+ const longitudinalTransfer=dyn?Math.min(.22,Math.abs(longitudinalGForTyres)*(dyn.cgHeight||.54)/(dyn.wheelbase||WHEELBASE)):0;
+ const lateralTransfer=dyn?Math.min(.24,Math.abs(yawRate*speed/9.81)*(dyn.cgHeight||.54)/(((dyn.trackFront||1.58)+(dyn.trackRear||1.57))*.5)):0;
+ const transferPenalty=dyn?1-(dyn.loadSensitivity||.12)*(longitudinalTransfer*longitudinalTransfer+lateralTransfer*lateralTransfer)*18:1;
+ const effectiveTireLimit=baseTireLimit*Math.max(.90,transferPenalty);
+ const lateralGripG=Math.sqrt(Math.max(.20,effectiveTireLimit*effectiveTireLimit-
+   Math.min(longitudinalGForTyres,effectiveTireLimit*.98)**2));
  const maxYaw=lateralGripG*9.81/v;
  desiredYaw=THREE.MathUtils.clamp(desiredYaw,-maxYaw,maxYaw);
 
@@ -766,8 +776,9 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.
  // Weight transfer: pitch under acceleration/braking, roll under cornering.
  const lateralG=yawRate*speed/9.81;
  const longitudinalG=(longitudinal/9.81);
- bodyRoll=THREE.MathUtils.damp(bodyRoll,THREE.MathUtils.clamp(-lateralG*.055,-.075,.075),4.5,dt);
- bodyPitch=THREE.MathUtils.damp(bodyPitch,THREE.MathUtils.clamp(longitudinalG*.035,-.055,.035),3.5,dt);
+ const suspension=spec().suspension||{pitchDamping:3.5,rollDamping:4.5,pitchGain:.035,rollGain:.055};
+ bodyRoll=THREE.MathUtils.damp(bodyRoll,THREE.MathUtils.clamp(-lateralG*suspension.rollGain,-.085,.085),suspension.rollDamping,dt);
+ bodyPitch=THREE.MathUtils.damp(bodyPitch,THREE.MathUtils.clamp(longitudinalG*suspension.pitchGain,-.065,.045),suspension.pitchDamping,dt);
  bodyVisual.rotation.z=bodyRoll;
  bodyVisual.rotation.x=bodyPitch;
  // Slip rises when lateral demand exceeds tyre grip; it drives the squeal layer.
