@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>M340i Racing v21.2</title><meta name="theme-color" content="#101820"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.svg">
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>M340i Racing v21.3</title><meta name="theme-color" content="#101820"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.svg">
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,-apple-system,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -35,7 +35,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;col
  <div id="controls"><div class="cluster"><div id="steerPad" aria-label="steering joystick"><div id="steerKnob"></div></div></div><div class="cluster"><button class="ctrl" id="reverse">R / D</button><button class="ctrl brake" id="brake">BRAKE</button><button class="ctrl gas" id="gas">GAS</button></div></div>
 </div>
 <div id="courseMapWrap"><canvas id="courseMap" width="232" height="232"></canvas><div id="mapLabel">COURSE MAP</div></div>
-<div id="start" class="overlay"><div class="panel"><h1>M340i RACING v21.2</h1><p>M340i・M3・911・GR86を選んで走れる3Dドライビング試作。<br>市街地・富士スピードウェイ・高低差のある峠・ニュルブルクリンク風コースを収録。左のスティックで操舵します。</p><button class="action" id="go">DRIVE START</button><p class="small">車種ごとに加速・最高速・グリップを調整。コースは試作レイアウトです。ニュルブルクリンクは実測データによる完全再現ではありません。</p></div></div>
+<div id="start" class="overlay"><div class="panel"><h1>M340i RACING v21.3</h1><p>M340i・M3・911・GR86を選んで走れる3Dドライビング試作。<br>市街地・富士スピードウェイ・高低差のある峠・ニュルブルクリンク風コースを収録。左のスティックで操舵します。</p><button class="action" id="go">DRIVE START</button><p class="small">車種ごとに加速・最高速・グリップを調整。コースは試作レイアウトです。ニュルブルクリンクは実測データによる完全再現ではありません。</p></div></div>
 <div id="setup" class="overlay" style="display:none;z-index:6"><div class="panel">
 <h1>DRIVING SETUP</h1>
 <p>アクセル・ブレーキの効き具合を調整できます。</p>
@@ -619,6 +619,16 @@ function resolveWallCollision(){
   speed=Math.min(collisionSpeedCap,Math.abs(fwd));
   lateralVelocity=sideways;
   yawRate*=.72;
+  // A collision that leaves the car effectively stationary resets the
+  // automatic transmission to first gear (not just the HUD indicator).
+  if(speed<.5){
+   speed=0;
+   gear=1;
+   shiftTimer=0;
+   engineRPM=850;
+   if(Math.abs(lateralVelocity)<.8)lateralVelocity=0;
+   if(Math.abs(yawRate)<.08)yawRate=0;
+  }
   slipAmount=Math.max(slipAmount,.10);
  }
 }
@@ -722,10 +732,19 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.
    // tyre forces; axle forces are capped by the combined longitudinal/lateral grip budget.
    const mass=dyn.weight, wb=dyn.wheelbase, a=wb*(1-(dyn.frontStaticLoad||.51)), b=wb-a;
    const vx=Math.max(speed,1.0), vy=lateralVelocity, r=yawRate;
-   const mu=(dyn.maxLatG||1.08)*9.81/9.81;
+   const mu=(dyn.maxLatG||1.08);
    const ax=Math.max(-mu*9.81,Math.min(mu*9.81,longitudinal));
-   const longitudinalUse=Math.min(.92,Math.abs(ax)/(mu*9.81));
-   const combinedScale=Math.sqrt(Math.max(.12,1-longitudinalUse*longitudinalUse));
+   // xDrive shares drive/braking force across both axles. Do not charge the
+   // full vehicle acceleration against each axle's lateral grip budget.
+   // A modest combined-slip allowance preserves realistic launch traction
+   // without making a straight-line acceleration feel like a constant skid.
+   const frontDriveShare=dyn.frontGripShare||.49;
+   const rearDriveShare=1-frontDriveShare;
+   const frontLoadShare=dyn.frontStaticLoad||.51;
+   const frontLongUse=Math.min(.72,Math.abs(ax)*frontDriveShare/(mu*9.81*Math.max(.35,frontLoadShare)));
+   const rearLongUse=Math.min(.72,Math.abs(ax)*rearDriveShare/(mu*9.81*Math.max(.35,1-frontLoadShare)));
+   const frontCombinedScale=Math.sqrt(Math.max(.48,1-frontLongUse*frontLongUse));
+   const rearCombinedScale=Math.sqrt(Math.max(.48,1-rearLongUse*rearLongUse));
    // Longitudinal load transfer: acceleration unloads the front axle, braking loads it.
    const totalFz=mass*9.81;
    const frontFz=Math.max(totalFz*.30,totalFz*(dyn.frontStaticLoad||.51)-mass*ax*(dyn.cgHeight||.54)/wb);
@@ -734,8 +753,8 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.
    const lateralG=Math.abs(vx*r)/9.81;
    const lateralTransfer=Math.min(.22,lateralG*(dyn.cgHeight||.54)/(((dyn.trackFront||1.58)+(dyn.trackRear||1.57))*.5));
    const loadGripScale=1-(dyn.loadSensitivity||.12)*lateralTransfer*3.0;
-   const frontCap=frontFz*mu*combinedScale*loadGripScale;
-   const rearCap=rearFz*mu*combinedScale*loadGripScale;
+   const frontCap=frontFz*mu*frontCombinedScale*loadGripScale;
+   const rearCap=rearFz*mu*rearCombinedScale*loadGripScale;
    const alphaFront=steerAngle-Math.atan2(vy+a*r,vx);
    const alphaRear=-Math.atan2(vy-b*r,vx);
    const rawFront=(dyn.corneringStiffnessFront||88000)*alphaFront;
@@ -747,9 +766,16 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.
    const lateralAcceleration=(fyFront+fyRear)/mass-vx*r;
    yawRate+=yawAcceleration*dt;
    lateralVelocity+=lateralAcceleration*dt;
-   // Numerical/physical guards for very abrupt mobile touch inputs and collisions.
+   // Straight-line stability: with the steering centered, let the tyres
+   // dissipate small residual lateral motion instead of carrying a tiny
+   // numerical drift indefinitely. This is a light correction, not a yaw lock.
+   if(Math.abs(steerInput)<.035){
+     lateralVelocity=THREE.MathUtils.damp(lateralVelocity,0,1.8,dt);
+     yawRate=THREE.MathUtils.damp(yawRate,0,1.25,dt);
+   }
+   // Numerical/physical guards for abrupt mobile touch inputs and collisions.
    yawRate=THREE.MathUtils.clamp(yawRate,-1.65,1.65);
-   lateralVelocity=THREE.MathUtils.clamp(lateralVelocity,-Math.max(4,v*.42),Math.max(4,v*.42));
+   lateralVelocity=THREE.MathUtils.clamp(lateralVelocity,-Math.max(3,v*.30),Math.max(3,v*.30));
  }else{
    // Legacy handling for vehicles without model-specific axle data.
    const desiredYaw=v/(spec().wheelbase||WHEELBASE)*Math.tan(steerAngle);
