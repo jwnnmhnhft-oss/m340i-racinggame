@@ -63,14 +63,17 @@ const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,1500);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdceeff,0x526044,1.9));const sun=new THREE.DirectionalLight(0xfff1d5,2.1);sun.position.set(-90,140,70);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const cameraLookTarget=new THREE.Vector3(),cameraDesiredPosition=new THREE.Vector3();
+let cameraYaw=car.rotation.y;
 function updateFollowCamera(dt,snap=false){
- // Follow yaw only. Inheriting the car's pitch/roll tilted the chase-camera
- // offset with the suspension/road grade and could swing the view under terrain.
- const yaw=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);
+ // Smooth heading independently from chassis pitch/roll; clamp dt after frame stalls.
+ const safeDt=THREE.MathUtils.clamp(Number.isFinite(dt)?dt:0,0,.05);
+ const angleDelta=Math.atan2(Math.sin(car.rotation.y-cameraYaw),Math.cos(car.rotation.y-cameraYaw));
+ cameraYaw += angleDelta*(snap?1:1-Math.exp(-3.8*safeDt));
+ const yaw=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),cameraYaw);
  cameraDesiredPosition.set(0,3.8,9.2).applyQuaternion(yaw).add(car.position);
  cameraLookTarget.set(0,1.0,-5.0).applyQuaternion(yaw).add(car.position);
  if(snap)camera.position.copy(cameraDesiredPosition);
- else camera.position.lerp(cameraDesiredPosition,1-Math.exp(-4.8*Math.max(0,dt)));
+ else camera.position.lerp(cameraDesiredPosition,1-Math.exp(-4.2*safeDt));
  camera.up.set(0,1,0);camera.lookAt(cameraLookTarget);
 }
 const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}),road=new THREE.MeshStandardMaterial({color:0x343a40,roughness:.95,side:THREE.DoubleSide}),grass=mat(0x52694a),white=mat(0xf1f1e8),red=mat(0xb83232),dark=mat(0x111820,.4),glass=mat(0x172b39,.2,.4);
@@ -605,7 +608,8 @@ function resolveWallCollision(){
   reverseMode=fwd<-.15;
   // Preserve both forward and lateral components after impact. Using only |fwd|
   // made oblique impacts collapse the car's speed to almost zero.
-  speed=Math.min(MAX_SPEED*spec().top,velocity.length());
+  const collisionSpeedCap=spec().torqueCurve?spec().top/3.6:MAX_SPEED*spec().top;
+   speed=Math.min(collisionSpeedCap,velocity.length());
   lateralVelocity=sideways;
   yawRate*=.72;
   slipAmount=Math.max(slipAmount,.10);
