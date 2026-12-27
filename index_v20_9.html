@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>M340i Racing v20.8</title><meta name="theme-color" content="#101820"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.svg">
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,-apple-system,sans-serif;touch-action:none;overscroll-behavior:none}
+#game{position:fixed;inset:0}canvas{display:block;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;padding-top:env(safe-area-inset-top)}
+.top{display:flex;justify-content:space-between;align-items:start;padding:12px 14px;text-shadow:0 2px 8px #000}
+.pill{background:#07111dcc;border:1px solid #ffffff35;border-radius:12px;padding:8px 10px;font-size:10px;letter-spacing:.07em}
+#pauseBtn{pointer-events:auto;border:1px solid #ffffff55;background:#07111ddd;color:white;border-radius:12px;padding:9px 12px;font-weight:800;touch-action:none}
+#courseMapWrap{position:fixed;right:12px;top:205px;width:124px;height:124px;border:1px solid #ffffff88;border-radius:13px;background:#07111dcc;box-shadow:0 3px 12px #0008;pointer-events:none;overflow:hidden;z-index:2}
+#courseMap{width:100%;height:100%;display:block}
+#mapLabel{position:absolute;left:6px;top:4px;font-size:8px;letter-spacing:.12em;color:#eaf4ff;text-shadow:0 1px 3px #000}
+#speedbox{position:absolute;right:16px;bottom:145px;text-align:right;text-shadow:0 2px 8px #000}
+#speed{font-size:48px;font-weight:850;line-height:.9;font-variant-numeric:tabular-nums}
+#unit{font-size:10px;letter-spacing:.2em}#gear{font-size:14px;color:#a5e6ff;margin-top:5px}
+#controls{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 15px;pointer-events:none}
+#steerPad{width:132px;height:132px;border-radius:50%;border:1px solid #ffffff65;background:radial-gradient(circle,#ffffff12 0 35%,#07111dbb 70%);position:relative;pointer-events:auto;touch-action:none;box-shadow:inset 0 0 18px #0008}
+#steerKnob{position:absolute;width:58px;height:58px;left:37px;top:37px;border-radius:50%;background:linear-gradient(145deg,#d9e5ef,#647b90);border:2px solid #ffffffb0;box-shadow:0 4px 12px #0009;pointer-events:none}
+#steerPad:after{content:"STEER";position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:9px;letter-spacing:.16em;color:#d8e7f5aa;pointer-events:none}
+.cluster{display:flex;gap:10px;align-items:end;pointer-events:auto}
+.ctrl{width:66px;height:66px;border-radius:50%;border:1px solid #ffffff70;background:#07111ddd;color:white;font-size:18px;font-weight:850;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:auto;outline:none}
+.ctrl:active,.ctrl.on{background:#1976aadd;border-color:#a5e6ff;transform:scale(.97)}
+.gas,.brake{height:76px;width:68px;border-radius:17px;font-size:12px}.gas{background:#087e55dd}.brake{background:#a12b36dd}#reverse{height:58px;width:58px;border-radius:14px;font-size:11px;background:#34465add}
+.overlay{position:fixed;inset:0;background:#06111adf;display:flex;align-items:center;justify-content:center;padding:22px;text-align:center;z-index:5}
+.panel{width:min(370px,100%);background:#101e2bf2;border:1px solid #ffffff35;border-radius:22px;padding:24px;box-shadow:0 20px 80px #0009}
+.panel h1{font-size:22px;margin:0 0 10px}.panel p{font-size:13px;line-height:1.7;color:#d1dbe5}
+.action{border:0;border-radius:13px;padding:13px 20px;background:#1687b8;color:white;font-weight:850;font-size:14px;margin:5px;min-width:118px}.secondary{background:#344556}.danger{background:#9d3038}
+.small{font-size:10px!important;color:#9eacb9!important}
+#pause{display:none}
+</style></head><body>
+<div id="game"></div><div id="hud">
+ <div class="top"><div><div class="pill">M340i · SPORT SESSION</div><div class="pill" id="lap" style="margin-top:6px">TIME 00:00.0</div></div><div style="display:flex;gap:7px;align-items:center;pointer-events:auto"><button id="carBtn" class="pill" style="color:white">CAR: M340i</button><button id="trackBtn" class="pill" style="color:white">COURSE: CITY</button><button id="settingsBtn" class="pill" style="color:white">SETUP</button><button id="pauseBtn">Ⅱ PAUSE</button></div></div>
+ <div id="speedbox"><div id="speed">000</div><div id="unit">KM/H</div><div id="gear">D · 1</div><div id="rpm" style="font-size:12px;color:#dcecff;margin-top:4px">850 RPM</div></div>
+ <div id="controls"><div class="cluster"><div id="steerPad" aria-label="steering joystick"><div id="steerKnob"></div></div></div><div class="cluster"><button class="ctrl" id="reverse">R / D</button><button class="ctrl brake" id="brake">BRAKE</button><button class="ctrl gas" id="gas">GAS</button></div></div>
+</div>
+<div id="courseMapWrap"><canvas id="courseMap" width="232" height="232"></canvas><div id="mapLabel">COURSE MAP</div></div>
+<div id="start" class="overlay"><div class="panel"><h1>M340i RACING v20.8</h1><p>M340i・M3・911・GR86を選んで走れる3Dドライビング試作。<br>市街地・富士スピードウェイ・高低差のある峠・ニュルブルクリンク風コースを収録。左のスティックで操舵します。</p><button class="action" id="go">DRIVE START</button><p class="small">車種ごとに加速・最高速・グリップを調整。コースは試作レイアウトです。ニュルブルクリンクは実測データによる完全再現ではありません。</p></div></div>
+<div id="setup" class="overlay" style="display:none;z-index:6"><div class="panel">
+<h1>DRIVING SETUP</h1>
+<p>アクセル・ブレーキの効き具合を調整できます。</p>
+<div style="text-align:left;margin:18px 0 8px"><label for="throttleStrength">アクセル感度 <b id="throttleValue">100%</b></label><input id="throttleStrength" type="range" min="30" max="100" value="100" step="5" style="width:100%;margin-top:10px;touch-action:pan-y"></div>
+<div style="text-align:left;margin:18px 0 8px"><label for="brakeStrength">ブレーキ強さ <b id="brakeValue">100%</b></label><input id="brakeStrength" type="range" min="30" max="100" value="100" step="5" style="width:100%;margin-top:10px;touch-action:pan-y"></div>
+<button class="action" id="setupClose">戻る</button></div></div>
+<div id="pause" class="overlay"><div class="panel"><h1>PAUSED</h1><p>走行を一時停止しています。</p><button class="action" id="resume">再開する</button><button class="action danger" id="quit">やめる</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id);
+// iOS/Brave can still trigger page zoom on rapid double taps despite viewport hints.
+// Block browser zoom gestures while preserving the game's pointer-based controls.
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+let lastTouchEnd=0;
+document.addEventListener('touchend',e=>{
+ const now=Date.now();
+ if(now-lastTouchEnd<320 && !e.target.closest('input,button,select,textarea')) e.preventDefault();
+ lastTouchEnd=now;
+},{passive:false});
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb5c5);scene.fog=new THREE.Fog(0x9bb5c5,220,850);
+const camera=new THREE.PerspectiveCamera(64,innerWidth/innerHeight,.1,1500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x526044,1.9));const sun=new THREE.DirectionalLight(0xfff1d5,2.1);sun.position.set(-90,140,70);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const cameraLookTarget=new THREE.Vector3(),cameraDesiredPosition=new THREE.Vector3();
+let cameraYaw=car.rotation.y;
+function updateFollowCamera(dt,snap=false){
+ // Smooth heading independently from chassis pitch/roll; clamp dt after frame stalls.
+ const safeDt=THREE.MathUtils.clamp(Number.isFinite(dt)?dt:0,0,.05);
+ const angleDelta=Math.atan2(Math.sin(car.rotation.y-cameraYaw),Math.cos(car.rotation.y-cameraYaw));
+ cameraYaw += angleDelta*(snap?1:1-Math.exp(-3.8*safeDt));
+ const yaw=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),cameraYaw);
+ cameraDesiredPosition.set(0,3.8,9.2).applyQuaternion(yaw).add(car.position);
+ cameraLookTarget.set(0,1.0,-5.0).applyQuaternion(yaw).add(car.position);
+ if(snap)camera.position.copy(cameraDesiredPosition);
+ else camera.position.lerp(cameraDesiredPosition,1-Math.exp(-4.2*safeDt));
+ camera.up.set(0,1,0);camera.lookAt(cameraLookTarget);
+}
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}),road=new THREE.MeshStandardMaterial({color:0x343a40,roughness:.95,side:THREE.DoubleSide}),grass=mat(0x52694a),white=mat(0xf1f1e8),red=mat(0xb83232),dark=mat(0x111820,.4),glass=mat(0x172b39,.2,.4);
+const trackRoot=new THREE.Group();scene.add(trackRoot);const ground=new THREE.Mesh(new THREE.PlaneGeometry(2200,2200),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.2;ground.receiveShadow=true;trackRoot.add(ground);
+// World dimensions are metres; circuit has a 15 m paved width.
+const pts=[];for(let i=0;i<12;i++){let a=i/12*Math.PI*2;pts.push(new THREE.Vector3(Math.sin(a)*250,0,Math.cos(a)*310))}
+let curve=new THREE.CatmullRomCurve3(pts,true,'catmullrom',.18),samples=curve.getPoints(700);const originalTrack=new THREE.Group();trackRoot.add(originalTrack);let activeTrack=originalTrack;let activeTrackWidth=22;
+function ribbon(width,y,material){let v=[],idx=[];samples.forEach((p,i)=>{let t=curve.getTangentAt(i/(samples.length-1)),n=new THREE.Vector3(t.z,0,-t.x).normalize(),a=p.clone().addScaledVector(n,width/2),b=p.clone().addScaledVector(n,-width/2);v.push(a.x,y,a.z,b.x,y,b.z);if(i<samples.length-1){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}});let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();let o=new THREE.Mesh(g,material);o.receiveShadow=true;activeTrack.add(o)}
+ribbon(22,.02,road);
+for(let i=0;i<samples.length;i+=7){let p=samples[i],t=curve.getTangentAt(i/samples.length),n=new THREE.Vector3(t.z,0,-t.x).normalize();for(let s of [-1,1]){let c=new THREE.Mesh(new THREE.BoxGeometry(.8,.12,2.2),i%14===0?white:red);c.position.copy(p).addScaledVector(n,s*11.2);c.position.y=.13;c.rotation.y=Math.atan2(t.x,t.z);activeTrack.add(c)}}
+buildTrackWalls(originalTrack,curve,22,420,1.15);
+addWallDirectionArrows(originalTrack,curve,22,24,-1);
+for(let i=0;i<130;i++){let a=i/130*Math.PI*2,r=420+Math.random()*170,h=55+Math.random()*90,m=new THREE.Mesh(new THREE.ConeGeometry(42,h,5),mat(0x526b63));m.position.set(Math.sin(a)*r,h/2-3,Math.cos(a)*r);activeTrack.add(m)}
+for(let i=0;i<230;i++){let a=Math.random()*Math.PI*2,r=330+Math.random()*270,x=Math.sin(a)*r,z=Math.cos(a)*r,h=12+Math.random()*14,tr=new THREE.Mesh(new THREE.CylinderGeometry(.7,1,5,5),mat(0x514638)),top=new THREE.Mesh(new THREE.ConeGeometry(6,h,6),mat(0x294b3c));tr.position.set(x,2.5,z);top.position.set(x,4+h*.38,z);activeTrack.add(tr,top)}
+// Fuji Speedway full Grand Prix layout based on the published 4.563 km / 16-turn map.
+// The centerline is a hand-traced approximation, not survey-grade CAD/GPS data.
+const fujiTrack=new THREE.Group();trackRoot.add(fujiTrack);fujiTrack.visible=false;
+function buildTrackWalls(group,c,width,count,height=1.25){
+ const wallMat=new THREE.MeshStandardMaterial({color:0x858d93,roughness:.78,metalness:.12,side:THREE.DoubleSide});
+ const points=Array.from({length:count},(_,i)=>c.getPointAt(i/count));
+ const normals=points.map((p,i)=>{
+  const t=c.getTangentAt(i/count);
+  return new THREE.Vector3(t.z,0,-t.x).normalize();
+ });
+ // Build each side as one continuous ribbon. No overlapping long box segments at bends.
+ for(const side of [-1,1]){
+  const positions=[],indices=[];
+  const halfThickness=.20,offset=width/2+.46;
+  for(let i=0;i<count;i++){
+   const p=points[i],n=normals[i].clone().multiplyScalar(side);
+   const center=p.clone().addScaledVector(n,offset);
+   const inner=center.clone().addScaledVector(n,-halfThickness);
+   const outer=center.clone().addScaledVector(n,halfThickness);
+   positions.push(inner.x,.04,inner.z, outer.x,.04,outer.z,
+                  inner.x,height,inner.z, outer.x,height,outer.z);
+   if(i<count-1){
+    const k=i*4,j=k+4;
+    // inner face, outer face, top cap, bottom cap
+    indices.push(k,k+2,j+2,k,j+2,j);
+    indices.push(k+1,j+1,j+3,k+1,j+3,k+3);
+    indices.push(k+2,k+3,j+3,k+2,j+3,j+2);
+    indices.push(k,k+1,j+1,k,j+1,j);
+   }
+  }
+  // Close the final segment for the closed circuit.
+  const k=(count-1)*4,j=0;
+  indices.push(k,k+2,j+2,k,j+2,j);
+  indices.push(k+1,j+1,j+3,k+1,j+3,k+3);
+  indices.push(k+2,k+3,j+3,k+2,j+3,j+2);
+  indices.push(k,k+1,j+1,k,j+1,j);
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  g.setIndex(indices);g.computeVertexNormals();
+  const wall=new THREE.Mesh(g,wallMat);wall.castShadow=true;wall.receiveShadow=true;group.add(wall);
+
+  // Short reflective safety panels follow the wall centerline, rather than crossing the track.
+  const panelMat=white;
+  for(let i=0;i<count;i+=Math.max(1,Math.floor(count/90))){
+   const p=points[i],n=normals[i].clone().multiplyScalar(side);
+   const q=p.clone().addScaledVector(n,offset);
+   const panel=new THREE.Mesh(new THREE.BoxGeometry(.055,.18,1.8),panelMat);
+   panel.position.set(q.x,height-.12,q.z);
+   const t=c.getTangentAt(i/count);panel.rotation.y=Math.atan2(t.x,t.z);
+   group.add(panel);
+  }
+ }
+}
+function addWallDirectionArrows(group,c,width,count=24,directionSign=-1){
+ // Direction chevrons are mounted on the track-facing side of both barriers.
+ // Their plane is vertical and follows the local wall tangent; nothing is placed on the asphalt.
+ const arrowMat=new THREE.MeshStandardMaterial({
+  color:0xffd43b,emissive:0x765400,emissiveIntensity:.8,
+  roughness:.5,side:THREE.DoubleSide,metalness:.05
+ });
+ const verts=[],indices=[];
+ const halfThickness=.20,wallOffset=width/2+.46;
+ const samples=count;
+ for(const side of [-1,1]){
+  for(let i=0;i<samples;i++){
+   const u=(i+.5)/samples,p=c.getPointAt(u);
+   const t=c.getTangentAt(u).normalize().multiplyScalar(directionSign);
+   const n=new THREE.Vector3(t.z,0,-t.x).normalize().multiplyScalar(side);
+   // Inner face of the wall: slightly inset so the sign cannot protrude into the track.
+   const center=p.clone().addScaledVector(n,wallOffset-halfThickness-.025);
+   const base=verts.length/3;
+   const tip=center.clone().addScaledVector(t,1.05); tip.y=.88;
+   const rear=center.clone().addScaledVector(t,-.72); rear.y=.88;
+   const upper=rear.clone(); upper.addScaledVector(n,0); upper.y=1.13;
+   const lower=rear.clone(); lower.y=.63;
+   const neckUpper=center.clone().addScaledVector(t,.12); neckUpper.y=1.13;
+   const neckLower=center.clone().addScaledVector(t,.12); neckLower.y=.63;
+   // Arrow polygon points along the course direction, with a clear chevron head.
+   const poly=[
+    [tip.x,tip.y,tip.z],
+    [neckUpper.x,neckUpper.y,neckUpper.z],
+    [neckUpper.clone().addScaledVector(t,-.38).x,neckUpper.y,neckUpper.clone().addScaledVector(t,-.38).z],
+    [upper.x,upper.y,upper.z],
+    [lower.x,lower.y,lower.z],
+    [neckLower.clone().addScaledVector(t,-.38).x,neckLower.y,neckLower.clone().addScaledVector(t,-.38).z],
+    [neckLower.x,neckLower.y,neckLower.z]
+   ];
+   poly.forEach(v=>verts.push(v[0],v[1],v[2]));
+   for(let k=1;k<poly.length-1;k++)indices.push(base,base+k,base+k+1);
+  }
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ geo.setIndex(indices);geo.computeVertexNormals();
+ const arrows=new THREE.Mesh(geo,arrowMat);arrows.renderOrder=3;group.add(arrows);
+}
+function buildFuji(){
+ // Clockwise full-course shape: long front straight, TGR 1st corner,
+ // Coca-Cola, 100R, ADVAN, 300R, Dunlop, uphill technical sector, Panasonic.
+ const raw=[
+  [-720,0,420],[720,0,420],[900,0,415],[1010,0,350],[1030,0,245],
+  [990,0,150],[900,0,95],[780,0,75],[650,0,105],
+  [555,0,185],[470,0,275],[350,0,335],[220,0,360],
+  [80,0,350],[-60,0,305],[-175,0,235],[-270,0,145],
+  [-350,0,45],[-400,0,-75],[-385,0,-190],[-315,0,-265],
+  [-220,0,-305],[-140,0,-390],[-165,0,-485],[-260,0,-555],
+  [-385,0,-585],[-505,0,-545],[-590,0,-455],[-625,0,-350],
+  [-610,0,-245],[-555,0,-155],[-485,0,-95],[-430,0,-20],
+  [-405,0,70],[-465,0,170],[-580,0,265],[-690,0,335]
+ ];
+ const fp=raw.map(a=>new THREE.Vector3(a[0],0,a[2]));
+ const fc=new THREE.CatmullRomCurve3(fp,true,'catmullrom',.12);
+ const fs=Array.from({length:1401},(_,i)=>fc.getPointAt(i/1400));
+ const width=26,verts=[],indices=[];
+ fs.forEach((p,i)=>{
+  const t=fc.getTangentAt(i/(fs.length-1)),n=new THREE.Vector3(t.z,0,-t.x).normalize();
+  const a=p.clone().addScaledVector(n,width/2),b=p.clone().addScaledVector(n,-width/2);
+  verts.push(a.x,p.y+.025,a.z,b.x,p.y+.025,b.z);
+  if(i<fs.length-1){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}
+ });
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const asphalt=new THREE.Mesh(geo,road);asphalt.receiveShadow=true;fujiTrack.add(asphalt);
+ for(let i=0;i<fs.length;i+=8){
+  const p=fs[i],t=fc.getTangentAt(i/(fs.length-1)),n=new THREE.Vector3(t.z,0,-t.x).normalize();
+  for(const side of [-1,1]){
+   const kerb=new THREE.Mesh(new THREE.BoxGeometry(1,.13,2.5),i%16===0?white:red);
+   kerb.position.copy(p).addScaledVector(n,side*13.0);kerb.position.y=.12;
+   kerb.rotation.y=Math.atan2(t.x,t.z);fujiTrack.add(kerb);
+  }
+ }
+ buildTrackWalls(fujiTrack,fc,width,467,1.35);
+ addWallDirectionArrows(fujiTrack,fc,width,28,-1);
+ const pitWall=new THREE.Mesh(new THREE.BoxGeometry(230,.9,2.2),white);pitWall.position.set(-350,.45,446);fujiTrack.add(pitWall);
+ for(let i=0;i<8;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(28,7,18),mat(0xb8c1c7));b.position.set(-680+i*38,3.5,475);fujiTrack.add(b)}
+ const mt=new THREE.Mesh(new THREE.ConeGeometry(190,260,7),mat(0x71818b));mt.position.set(250,105,-1000);fujiTrack.add(mt);
+ return {curve:fc,samples:fs,start:fc.getPointAt(.02),tangent:fc.getTangentAt(.02).multiplyScalar(-1),width};
+}
+const fuji=buildFuji();
+addStartFinishGate(fujiTrack,fuji.curve,fuji.width);
+
+
+function addStartFinishGate(group,c,width,label='START / FINISH'){
+ const u=.015,p=c.getPointAt(u),t=c.getTangentAt(u).normalize();
+ const gate=new THREE.Group();
+ const postMat=mat(0xe7edf2,.35,.25), signMat=mat(0x101820,.45,.15);
+ for(const side of [-1,1]){
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.42,5.2,.42),postMat);
+  post.position.set(p.x+t.z*side*(width/2+1.7),p.y+2.6,p.z-t.x*side*(width/2+1.7));
+  post.castShadow=true;gate.add(post);
+ }
+ const beam=new THREE.Mesh(new THREE.BoxGeometry(width+4.2,.58,.55),postMat);
+ beam.position.set(p.x,p.y+5.05,p.z);beam.rotation.y=Math.atan2(t.x,t.z);beam.castShadow=true;gate.add(beam);
+ const board=new THREE.Mesh(new THREE.BoxGeometry(width+3.6,1.0,.18),signMat);
+ board.position.set(p.x,p.y+4.35,p.z);board.rotation.y=Math.atan2(t.x,t.z);gate.add(board);
+ // High-contrast checker stripe across the top beam.
+ for(let i=0;i<16;i++){
+  const tile=new THREE.Mesh(new THREE.BoxGeometry((width+4.2)/16,.58,.57),i%2?white:signMat);
+  tile.position.set(p.x+(i-7.5)*(width+4.2)/16,p.y+5.05,p.z);
+  tile.rotation.y=Math.atan2(t.x,t.z);gate.add(tile);
+ }
+ group.add(gate);
+}
+
+// Additional procedural tracks. Nordschleife is a hand-authored driving approximation,
+// not a survey/GPS trace; the elevation profile and corner sequence are simplified.
+const mountainTrack=new THREE.Group();trackRoot.add(mountainTrack);mountainTrack.visible=false;
+const nordTrack=new THREE.Group();trackRoot.add(nordTrack);nordTrack.visible=false;
+// Elevated circuits need their own lower terrain. The shared city-level ground is
+// hidden on these courses so it cannot visually cover the asphalt from below.
+function addLowerTerrain(group,y){
+ const terrain=new THREE.Mesh(new THREE.PlaneGeometry(2600,2600),grass);
+ terrain.rotation.x=-Math.PI/2;terrain.position.y=y;terrain.receiveShadow=true;
+ terrain.renderOrder=-2;
+ group.add(terrain);return terrain;
+}
+addLowerTerrain(mountainTrack,-38);
+addLowerTerrain(nordTrack,-85);
+function makeLoop(raw,closed=true){return new THREE.CatmullRomCurve3(raw.map(v=>new THREE.Vector3(v[0],Number(v[2]||0),v[1])),closed,'catmullrom',.12)}
+function addCourseSurface(group,c,width=18,count=900,wallHeight=1.05){
+ const pts=Array.from({length:count+1},(_,i)=>c.getPointAt(i/count));
+ const verts=[],indices=[];
+ pts.forEach((p,i)=>{const t=c.getTangentAt(Math.min(.9999,i/count)),n=new THREE.Vector3(t.z,0,-t.x).normalize();const a=p.clone().addScaledVector(n,width/2),b=p.clone().addScaledVector(n,-width/2);verts.push(a.x,p.y+.025,a.z,b.x,p.y+.025,b.z);if(i<count){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();const asphalt=new THREE.Mesh(g,road);asphalt.receiveShadow=true;group.add(asphalt);
+ const edgeMat=mat(0x87939b,.82,.08);
+ // Continuous low barriers follow the road edge. This avoids the disconnected block-like
+ // posts that previously looked scattered across the Nordschleife-style course.
+ for(const side of [-1,1]){
+  const positions=[],indices=[];
+  for(let i=0;i<=count;i++){
+   const p=pts[i],t=c.getTangentAt(Math.min(.9999,i/count));
+   const n=new THREE.Vector3(t.z,0,-t.x).normalize().multiplyScalar(side);
+   const center=p.clone().addScaledVector(n,width/2+.28);
+   const inner=center.clone().addScaledVector(n,-.18),outer=center.clone().addScaledVector(n,.18);
+   positions.push(inner.x,p.y,inner.z,outer.x,p.y,outer.z,
+                  inner.x,p.y+wallHeight,inner.z,outer.x,p.y+wallHeight,outer.z);
+   if(i<count){const k=i*4,j=k+4;
+    indices.push(k,k+2,j+2,k,j+2,j);
+    indices.push(k+1,j+1,j+3,k+1,j+3,k+3);
+    indices.push(k+2,k+3,j+3,k+2,j+3,j+2);
+   }
+  }
+  const wg=new THREE.BufferGeometry();
+  wg.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  wg.setIndex(indices);wg.computeVertexNormals();
+  const wallMesh=new THREE.Mesh(wg,edgeMat);wallMesh.castShadow=true;wallMesh.receiveShadow=true;group.add(wallMesh);
+ }
+ for(let i=0;i<count;i+=12){const p=c.getPointAt(i/count),t=c.getTangentAt(i/count),n=new THREE.Vector3(t.z,0,-t.x).normalize();for(const side of [-1,1]){const k=new THREE.Mesh(new THREE.BoxGeometry(.85,.12,2.4),i%24===0?white:red);k.position.copy(p).addScaledVector(n,side*(width/2-.45));k.position.y=p.y+.12;k.rotation.set(-Math.atan2(t.y,Math.hypot(t.x,t.z)),Math.atan2(t.x,t.z),0);group.add(k)}}
+ return {curve:c,samples:c.getPoints(count),start:c.getPointAt(.015),tangent:c.getTangentAt(.015).multiplyScalar(-1),width};
+}
+const mountainRaw=[[-10,-300],[80,-270],[155,-210],[180,-125],[130,-60],[45,-35],[-55,-65],[-125,-5],[-155,90],[-100,175],[-15,205],[70,170],[135,215],[110,300],[25,345],[-75,315],[-155,250],[-215,155],[-205,55],[-145,-35],[-95,-135]];
+const mountainElevated=mountainRaw.map((v,i)=>[v[0],v[1],5+16*Math.sin(2*Math.PI*i/mountainRaw.length)+4*Math.sin(6*Math.PI*i/mountainRaw.length)]);
+const mountainCurve=makeLoop(mountainElevated);
+const mountain=addCourseSurface(mountainTrack,mountainCurve,15,780);
+// Forest placement is constrained by the visible barrier line, not merely by a nominal offset.
+// Reject any tree whose full canopy could overlap the road/barrier anywhere along the loop.
+const mountainTreeTrunk=mat(0x514638), mountainTreeCanopy=mat(0x294b3c);
+const mountainBarrierOffset=mountain.width/2+.35;
+const mountainClearanceSamples=mountainCurve.getPoints(1560);
+function outsideMountainWall(x,z,canopyRadius){
+ let nearest=Infinity;
+ for(const q of mountainClearanceSamples){const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz);if(d<nearest)nearest=d;}
+ // Entire canopy must remain at least 4 m beyond the barrier, including on tight/overlapping bends.
+ return nearest >= mountainBarrierOffset+canopyRadius+4.0;
+}
+let mountainTreesPlaced=0;
+for(let i=0;i<360 && mountainTreesPlaced<180;i++){
+ const u=(i+.37)/360, p=mountainCurve.getPointAt(u), t=mountainCurve.getTangentAt(u).normalize();
+ const n=new THREE.Vector3(t.z,0,-t.x).normalize();
+ const side=(i%2===0?1:-1);
+ const h=11+(i%5)*2.4, crown=4.2+(i%3)*.7;
+ const offset=mountainBarrierOffset+crown+7+(i%6)*3.0;
+ const x=p.x+n.x*side*offset, z=p.z+n.z*side*offset;
+ if(!outsideMountainWall(x,z,crown)) continue;
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.48,3.8,5),mountainTreeTrunk);
+ trunk.position.set(x,1.9,z); trunk.castShadow=true; mountainTrack.add(trunk);
+ const canopy=new THREE.Mesh(new THREE.ConeGeometry(crown,h,6),mountainTreeCanopy);
+ canopy.position.set(x,3.8+h*.43,z); canopy.castShadow=true; mountainTrack.add(canopy);
+ mountainTreesPlaced++;
+}
+// Distant valley trees use the same wall-clearance test; no tree is allowed inside the barrier.
+let distantMountainTreesPlaced=0;
+for(let i=0;i<240 && distantMountainTreesPlaced<90;i++){
+ const u=(i+.5)/240, p=mountainCurve.getPointAt(u), t=mountainCurve.getTangentAt(u).normalize();
+ const n=new THREE.Vector3(t.z,0,-t.x).normalize(), side=i%2?1:-1;
+ const h=16+(i%6)*3, crown=5.5;
+ const offset=mountainBarrierOffset+crown+25+(i%5)*8;
+ const x=p.x+n.x*side*offset, z=p.z+n.z*side*offset;
+ if(!outsideMountainWall(x,z,crown)) continue;
+ const tree=new THREE.Mesh(new THREE.ConeGeometry(crown,h,6),mountainTreeCanopy);
+ tree.position.set(x,h/2,z); mountainTrack.add(tree); distantMountainTreesPlaced++;
+}
+// Nordschleife-style asymmetric layout: long Döttinger Höhe straight, tight
+// western technical section, southern Karussell hairpin and eastern fast section.
+// This remains a visual/driving approximation, not surveyed GPS geometry.
+const nordRaw=[
+ [-430,-335],[-350,-360],[-250,-370],[-145,-365],[-45,-350],[55,-325],[145,-290],
+ [225,-245],[285,-185],[315,-115],[305,-55],[270,-15],[225,5],[190,-20],
+ [155,-65],[120,-85],[85,-60],[65,-15],[75,35],[110,75],[155,100],[205,125],
+ [245,165],[265,215],[245,265],[205,295],[155,285],[120,250],[105,205],[75,170],
+ [30,155],[-20,165],[-65,195],[-95,240],[-125,285],[-170,310],[-220,295],
+ [-255,260],[-270,215],[-255,175],[-225,145],[-205,105],[-220,65],[-265,40],
+ [-315,25],[-355,-5],[-375,-50],[-360,-95],[-325,-125],[-285,-145],[-255,-180],
+ [-245,-225],[-270,-265],[-315,-285],[-365,-280],[-405,-255],[-435,-220],
+ [-455,-180],[-445,-130],[-415,-95],[-385,-65],[-375,-25],[-390,15],[-425,45],
+ [-455,85],[-465,130],[-445,175],[-410,205],[-370,225],[-330,255],[-300,295],
+ [-285,335],[-245,360],[-190,365],[-135,350],[-90,325],[-45,300],[5,275],
+ [60,250],[115,235],[165,245],[210,270],[250,305],[285,340],[320,355],[355,340],
+ [380,310],[390,270],[380,230],[355,195],[325,165],[300,130],[285,90],[280,45],
+ [290,0],[320,-45],[360,-90],[390,-145],[400,-205],[375,-255],[330,-290],
+ [270,-315],[200,-335],[120,-350],[35,-365],[-55,-380],[-145,-390],[-235,-390],[-330,-375]
+];
+// Deterministic, multi-frequency elevation gives the lap a varied vertical profile.
+const nordElevated=nordRaw.map((v,i)=>[v[0],v[1],12+15*Math.sin(2*Math.PI*i/nordRaw.length)+8*Math.sin(7*Math.PI*i/nordRaw.length)+4*Math.sin(15*Math.PI*i/nordRaw.length)]);
+const nordCurve=makeLoop(nordElevated);
+const nord=addCourseSurface(nordTrack,nordCurve,18,1500);
+addWallDirectionArrows(nordTrack,nordCurve,18,76,-1);
+addStartFinishGate(nordTrack,nordCurve,18);
+
+// G20 M340i reference proportions: approx 4.72m x 1.825m x 1.44m; wheelbase approx 2.85m.
+// Model geometry is authored close to those dimensions (not a licensed CAD body).
+const car=new THREE.Group();scene.add(car);const bodyVisual=new THREE.Group();car.add(bodyVisual);
+function part(g,m,x,y,z){let o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;bodyVisual.add(o);return o}
+
+const blue=mat(0x173b69,.24,.72), black=mat(0x080d12,.35,.25), chrome=mat(0xaebbc5,.22,.85);
+const lamp=mat(0xdceeff,.16,.25), tail=new THREE.MeshStandardMaterial({color:0x9f1018,roughness:.22,metalness:.15,emissive:0x650008,emissiveIntensity:.10}), carbon=mat(0x101820,.5,.2);
+const brakeLampMeshes=[];
+// Low, long G20 saloon proportions; all dimensions are metres and visually scaled.
+part(new THREE.BoxGeometry(1.78,.36,4.52),blue,0,.68,0);
+part(new THREE.BoxGeometry(1.80,.25,1.05),blue,0,.78,-1.73); // bonnet
+part(new THREE.BoxGeometry(1.80,.27,.82),blue,0,.76,1.78); // boot
+// Cabin with sloped windscreen and rear glass
+const cabin=part(new THREE.BoxGeometry(1.53,.68,2.12),glass,0,1.16,.05);
+const roof=part(new THREE.BoxGeometry(1.48,.12,1.12),blue,0,1.56,.12);
+part(new THREE.BoxGeometry(1.50,.10,.56),blue,0,1.49,-.68);
+part(new THREE.BoxGeometry(1.50,.10,.48),blue,0,1.47,.77);
+// Front/rear fascias, kidney grille, lower intake, splitters
+part(new THREE.BoxGeometry(1.76,.25,.16),blue,0,.58,-2.31);
+part(new THREE.BoxGeometry(.72,.34,.055),black,-.39,.70,-2.405);
+part(new THREE.BoxGeometry(.72,.34,.055),black,.39,.70,-2.405);
+for(let x of [-.18,.18]) {
+  const kidney=part(new THREE.BoxGeometry(.24,.31,.075),black,x,.82,-2.445);
+  part(new THREE.BoxGeometry(.018,.28,.025),chrome,x,.82,-2.49);
+}
+part(new THREE.BoxGeometry(1.36,.12,.12),black,0,.48,-2.39);
+part(new THREE.BoxGeometry(1.72,.12,.18),carbon,0,.43,-2.34);
+part(new THREE.BoxGeometry(1.76,.25,.16),blue,0,.62,2.30);
+part(new THREE.BoxGeometry(1.30,.10,.08),black,0,.54,2.405);
+// LED headlamps and L-shaped rear lamp blocks
+for(let x of [-.66,.66]) {
+  part(new THREE.BoxGeometry(.42,.13,.07),lamp,x,.91,-2.40);
+  brakeLampMeshes.push(part(new THREE.BoxGeometry(.40,.13,.075),tail,x,.86,2.405));
+  part(new THREE.BoxGeometry(.09,.08,.07),lamp,x*1.28,.78,-2.40);
+  // Side mirrors
+  part(new THREE.BoxGeometry(.22,.12,.28),blue,x*1.18,1.15,-.63);
+  // Door handles / side character lines
+  part(new THREE.BoxGeometry(.12,.025,.035),chrome,x*1.02,1.00,.15);
+  part(new THREE.BoxGeometry(.018,.025,2.35),chrome,x*1.00,.77,.05);
+}
+// Wheel arches, tyres, multi-spoke style wheels and brake discs
+for(let x of [-.79,.79]) for(let z of [-1.43,1.43]) {
+  const tyre=part(new THREE.CylinderGeometry(.355,.355,.22,36),black,x,.36,z); tyre.rotation.z=Math.PI/2;
+  const rim=part(new THREE.CylinderGeometry(.265,.265,.235,32),chrome,x,.36,z); rim.rotation.z=Math.PI/2;
+  const hub=part(new THREE.CylinderGeometry(.075,.075,.245,20),black,x,.36,z); hub.rotation.z=Math.PI/2;
+  for(let j=0;j<10;j++){
+    const a=j*Math.PI/5;
+    const spoke=part(new THREE.BoxGeometry(.025,.025,.22),chrome,x,.36,z);
+    spoke.rotation.x=a;
+    spoke.rotation.z=Math.PI/2;
+  }
+}
+// Rear diffuser and quad exhaust tips
+part(new THREE.BoxGeometry(1.35,.16,.20),black,0,.48,2.34);
+for(let x of [-.58,.58]) {
+  const tip=part(new THREE.CylinderGeometry(.065,.065,.18,16),chrome,x,.48,2.43);tip.rotation.x=Math.PI/2;
+}
+
+// A low fastback canopy and rear deck silhouette for the 911 selection.
+const porscheCanopy=new THREE.Mesh(new THREE.BoxGeometry(1.38,.48,1.48),glass);porscheCanopy.position.set(0,1.10,.12);porscheCanopy.castShadow=true;bodyVisual.add(porscheCanopy);
+const porscheRoof=new THREE.Mesh(new THREE.BoxGeometry(1.30,.10,.78),blue);porscheRoof.position.set(0,1.38,.12);porscheRoof.castShadow=true;bodyVisual.add(porscheRoof);
+const porscheDucktail=new THREE.Mesh(new THREE.BoxGeometry(1.42,.09,.22),carbon);porscheDucktail.position.set(0,1.02,1.92);porscheDucktail.castShadow=true;bodyVisual.add(porscheDucktail);
+porscheCanopy.visible=porscheRoof.visible=porscheDucktail.visible=false;
+// Dedicated simplified ZN8 GR86 RZ body. Dimensions are scaled to the real 4,265 x 1,775 x 1,310 mm silhouette.
+const gr86Visual=new THREE.Group();bodyVisual.add(gr86Visual);gr86Visual.visible=false;
+function grPart(g,m,x,y,z){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;gr86Visual.add(o);return o;}
+const grPaint=mat(0x8d1721,.22,.62),grGlass=mat(0x15242c,.18,.18),grTrim=mat(0x090d10,.42,.18),grLamp=mat(0xe5f1ff,.15,.22),grWheel=mat(0x252a30,.3,.8);
+grPart(new THREE.BoxGeometry(1.70,.34,4.02),grPaint,0,.66,0);
+grPart(new THREE.BoxGeometry(1.70,.22,1.10),grPaint,0,.76,-1.50);
+grPart(new THREE.BoxGeometry(1.68,.23,.82),grPaint,0,.75,1.62);
+grPart(new THREE.BoxGeometry(1.43,.57,1.88),grGlass,0,1.12,.02);
+grPart(new THREE.BoxGeometry(1.38,.10,1.12),grPaint,0,1.43,.08);
+grPart(new THREE.BoxGeometry(1.67,.12,.14),grTrim,0,.53,-2.02);
+grPart(new THREE.BoxGeometry(.66,.20,.08),grTrim,0,.62,-2.10);
+for(const x of [-.63,.63]){grPart(new THREE.BoxGeometry(.40,.12,.07),grLamp,x,.88,-2.03);grPart(new THREE.BoxGeometry(.42,.13,.07),grPaint,x,.84,2.00);}
+grPart(new THREE.BoxGeometry(1.30,.10,.22),grTrim,0,.47,1.98);
+for(const x of [-.78,.78])for(const z of [-1.32,1.32]){const t=grPart(new THREE.CylinderGeometry(.34,.34,.20,32),grTrim,x,.35,z);t.rotation.z=Math.PI/2;const r=grPart(new THREE.CylinderGeometry(.245,.245,.215,28),grWheel,x,.35,z);r.rotation.z=Math.PI/2;}
+const vehicleSpecs={
+ M340i:{label:'BMW M340i',paint:0x173b69,scale:[1,1,1],accel:1,top:1,grip:1,steer:1,gears:8,wheelbase:2.85},
+ M3:{label:'BMW M3 Competition',paint:0x9b1720,scale:[1.045,1.015,1.015],accel:1.16,top:1.08,grip:1.08,steer:1.02,gears:8,wheelbase:2.857},
+ '911':{label:'Porsche 911 Carrera S',paint:0xd8d5c8,scale:[.96,.94,.88],accel:1.08,top:1.04,grip:1.16,steer:1.12,gears:8,wheelbase:2.45},
+ GR86:{label:'Toyota GR86 RZ 6AT',paint:0x8d1721,scale:[.91,.91,.89],accel:1,top:226,grip:1.0,steer:1.12,gears:6,wheelbase:2.575,weight:1290,power:173000,torque:250,peakTorqueRPM:3700,redline:7400,ratios:[3.538,2.060,1.404,1.000,.713,.582],finalDrive:3.909,wheelRadius:.323,efficiency:.86,torqueCurve:[[850,190],[1500,205],[2500,225],[3700,250],[4500,248],[5500,238],[6500,220],[7000,210],[7400,190]],shiftRPM:7100,brake:8.7,maxLatG:1.08}
+};
+let selectedCar='M340i';
+function setCar(key){selectedCar=key;const spec=vehicleSpecs[key];bodyVisual.scale.set(...spec.scale);blue.color.setHex(spec.paint);const is911=key==='911',isGR86=key==='GR86';gr86Visual.visible=isGR86;for(const child of bodyVisual.children){if(child!==gr86Visual)child.visible=!isGR86;}cabin.visible=!is911&&!isGR86;roof.visible=!is911&&!isGR86;porscheCanopy.visible=porscheRoof.visible=porscheDucktail.visible=is911;$('carBtn').textContent=`CAR: ${key}`;$('speed').textContent='000';speed=0;gear=1;engineRPM=850;slipAmount=0;lateralVelocity=0;yawRate=0;elapsed=0;$('lap').textContent='TIME 00:00.0';updateAudio()}
+$('carBtn').addEventListener('click',()=>{const keys=Object.keys(vehicleSpecs),i=keys.indexOf(selectedCar);setCar(keys[(i+1)%keys.length])});
+// Steering wheel angles and vehicle dynamics: bicycle model + high-grip friction-circle tyre limit.
+const WHEELBASE=2.85,MAX_STEER=.60,MAX_LAT_G=1.50,MAX_SPEED=83.333,ACCEL=6.8,BRAKE=9.5;
+const spec=()=>vehicleSpecs[selectedCar];
+function engineTorqueAt(rpm){const c=spec().torqueCurve;if(!c)return null;if(rpm<=c[0][0])return c[0][1];for(let i=1;i<c.length;i++){if(rpm<=c[i][0]){const a=c[i-1],b=c[i],t=(rpm-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*t;}}return c[c.length-1][1];}
+function engineAccel(){const v=spec();if(!v.torqueCurve)return ACCEL*v.accel;const wheelRPM=Math.max(850,speed/(2*Math.PI*v.wheelRadius)*60);const rpm=Math.min(v.redline,wheelRPM*v.ratios[gear-1]*v.finalDrive);const torque=engineTorqueAt(rpm);const converter= speed<8?1.22:1;const wheelForce=torque*v.ratios[gear-1]*v.finalDrive*v.efficiency*converter/v.wheelRadius;return wheelForce/v.weight;}
+let startP=curve.getPointAt(.02),startT=curve.getTangentAt(.02);let courseName="CITY";car.position.set(startP.x,0,startP.z);startT=startT.clone().multiplyScalar(-1);car.rotation.y=Math.atan2(-startT.x,-startT.z);
+let speed=0,steerInput=0,steerAxis=0,steerAngle=0,gas=false,braking=false,reverseMode=false,reverseRequest=false,L=false,R=false,started=false,paused=false,elapsed=0,prev=performance.now(),yawRate=0,lateralVelocity=0;
+let gear=1,engineRPM=850,shiftTimer=0,slipAmount=0,bodyPitch=0,bodyRoll=0,roadPitch=0;
+let throttleScale=1,brakeScale=1;
+
+let audio=null,engineGain=null,osc1=null,osc2=null,filter=null,noiseGain=null,skidGain=null,skidOsc=null;
+const engineSoundProfiles={
+ M340i:{firesPerRev:3, wave1:'sawtooth',wave2:'triangle',harmonic:2.006,cutoff:1.00,level:1.00},
+ M3:{firesPerRev:3, wave1:'sawtooth',wave2:'square',harmonic:2.012,cutoff:1.18,level:1.08},
+ '911':{firesPerRev:3, wave1:'triangle',wave2:'sawtooth',harmonic:3.01,cutoff:.92,level:1.02},
+ GR86:{firesPerRev:2, wave1:'square',wave2:'triangle',harmonic:2.48,cutoff:1.12,level:.92}
+};
+function initAudio(){
+ if(audio)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ audio=new AC();
+ // Procedural engine tones. Profiles alter firing cadence, waveform and harmonic balance per car.
+ const master=audio.createGain();master.gain.value=.72;master.connect(audio.destination);
+ osc1=audio.createOscillator();osc2=audio.createOscillator();filter=audio.createBiquadFilter();
+ filter.type='lowpass';filter.frequency.value=1100;engineGain=audio.createGain();
+ osc1.type='sawtooth';osc2.type='triangle';osc1.connect(filter);osc2.connect(filter);
+ filter.connect(engineGain);engineGain.connect(master);engineGain.gain.value=0;osc1.start();osc2.start();
+ const buf=audio.createBuffer(1,audio.sampleRate*2,audio.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.35;
+ const ns=audio.createBufferSource();ns.buffer=buf;ns.loop=true;
+ const nf=audio.createBiquadFilter();nf.type='lowpass';nf.frequency.value=240;
+ const ng=audio.createGain();ns.connect(nf);nf.connect(ng);ng.connect(master);ng.gain.value=0;ns.start();
+ noiseGain=ng;audio._noiseFilter=nf;
+ skidOsc=audio.createOscillator();skidOsc.type='sawtooth';
+ const sf=audio.createBiquadFilter();sf.type='bandpass';sf.frequency.value=1900;sf.Q.value=1.3;
+ skidGain=audio.createGain();skidGain.gain.value=0;skidOsc.connect(sf);sf.connect(skidGain);skidGain.connect(master);skidOsc.start();
+}
+function updateBrakeLamps(){
+ const on=braking&&started&&!paused;
+ tail.emissive.setHex(on?0xff1828:0x650008);
+ tail.emissiveIntensity=on?3.8:.10;
+ tail.color.setHex(on?0xff3545:0x9f1018);
+ for(const m of brakeLampMeshes){m.material=tail;m.visible=true;}
+}
+function updateAudio(){
+ if(!audio)return;const t=audio.currentTime;
+ const rpm=engineRPM;
+ // Distinct synthesized character: inline-six (M340i/M3), rear flat-six (911), boxer-four (GR86).
+ const profile=engineSoundProfiles[selectedCar]||engineSoundProfiles.M340i;
+ const base=Math.max(18,rpm/60*profile.firesPerRev);
+ osc1.type=profile.wave1;osc2.type=profile.wave2;
+ osc1.frequency.setTargetAtTime(base,t,.035);
+ osc2.frequency.setTargetAtTime(base*profile.harmonic,t,.045);
+ filter.frequency.setTargetAtTime((430+rpm/7000*2700)*profile.cutoff,t,.06);
+ const load=gas?1:(braking?.12:.28);
+ engineGain.gain.setTargetAtTime(paused?0:(.022+load*.052+speed/83.333*.026)*profile.level,t,.05);
+ noiseGain.gain.setTargetAtTime(paused?0:(.002+speed/83.333*.014+(gas?.004:0)),t,.08);
+ skidOsc.frequency.setTargetAtTime(1450+Math.min(850,slipAmount*1500),t,.055);
+ const squeal=(!started||paused||speed<11||slipAmount<.065)?0:Math.min(.072,(slipAmount-.065)*.30);
+ skidGain.gain.setTargetAtTime(squeal,t,squeal===0?.16:.09);
+}
+function bind(id,on,off){const e=$(id);e.addEventListener('contextmenu',ev=>ev.preventDefault());e.addEventListener('selectstart',ev=>ev.preventDefault());e.addEventListener('pointerdown',ev=>{ev.preventDefault();on();e.classList.add('on');try{e.setPointerCapture(ev.pointerId)}catch(_){}});const release=ev=>{if(ev)ev.preventDefault();off();e.classList.remove('on')};e.addEventListener('pointerup',release);e.addEventListener('pointercancel',release);e.addEventListener('lostpointercapture',release)}
+bind('gas',()=>gas=true,()=>gas=false);bind('brake',()=>{braking=true;updateBrakeLamps()},()=>{braking=false;updateBrakeLamps()});
+$('reverse').addEventListener('pointerdown',ev=>{ev.preventDefault();reverseRequest=!reverseRequest;$('reverse').classList.toggle('on',reverseRequest)});
+
+const steerPad=$('steerPad'),steerKnob=$('steerKnob');
+let steerPointer=null;
+function setSteerFromPointer(ev){
+ const r=steerPad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const max= Math.min(r.width,r.height)*.34;
+ const dx=THREE.MathUtils.clamp(ev.clientX-cx,-max,max);
+ steerAxis=THREE.MathUtils.clamp(dx/max,-1,1);
+ steerKnob.style.transform=`translate(${dx}px,0px)`;
+}
+function resetSteerPad(){steerPointer=null;steerAxis=0;if(steerKnob)steerKnob.style.transform='translate(0px,0px)';}
+steerPad.addEventListener('pointerdown',ev=>{ev.preventDefault();steerPointer=ev.pointerId;try{steerPad.setPointerCapture(ev.pointerId)}catch(_){}setSteerFromPointer(ev)});
+steerPad.addEventListener('pointermove',ev=>{if(ev.pointerId===steerPointer){ev.preventDefault();setSteerFromPointer(ev)}});
+const endSteer=ev=>{if(ev.pointerId===steerPointer){ev.preventDefault();resetSteerPad()}};
+steerPad.addEventListener('pointerup',endSteer);steerPad.addEventListener('pointercancel',endSteer);steerPad.addEventListener('lostpointercapture',endSteer);
+
+function releaseControls(){gas=braking=L=R=false;reverseRequest=false;reverseMode=false;$('reverse').classList.remove('on');steerAxis=0;document.querySelectorAll('.ctrl').forEach(e=>e.classList.remove('on'));resetSteerPad();updateBrakeLamps()}
+function pauseGame(){if(!started||paused)return;paused=true;releaseControls();updateBrakeLamps();slipAmount=0;$('pause').style.display='flex';updateAudio()}
+$('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();pauseGame()});
+$('go').onclick=()=>{initAudio();if(audio)audio.resume();started=true;paused=false;$('start').style.display='none';updateFollowCamera(0,true);updateBrakeLamps();prev=performance.now();updateAudio()};
+$('resume').onclick=()=>{paused=false;$('pause').style.display='none';updateBrakeLamps();if(audio)audio.resume();prev=performance.now();updateAudio()};
+$('quit').onclick=()=>{paused=false;started=false;speed=0;reverseMode=false;reverseRequest=false;updateBrakeLamps();gear=1;engineRPM=850;shiftTimer=0;slipAmount=0;lateralVelocity=0;yawRate=0;bodyPitch=0;bodyRoll=0;elapsed=0;slipAmount=0;bodyVisual.rotation.set(0,0,0);releaseControls();$('pause').style.display='none';$('start').style.display='flex';car.position.set(startP.x,startP.y||0,startP.z);car.rotation.set(-Math.atan2(startT.y||0,Math.hypot(startT.x,startT.z)),Math.atan2(-startT.x,-startT.z),0);$('speed').textContent='000';$('lap').textContent='TIME 00:00.0';updateAudio()};
+const courseDefs={
+ CITY:{group:originalTrack,data:{curve,samples,width:22,start:curve.getPointAt(.02),tangent:curve.getTangentAt(.02).multiplyScalar(-1)}},
+ MOUNTAIN:{group:mountainTrack,data:mountain},
+ NORD:{group:nordTrack,data:nord},
+ FUJI:{group:fujiTrack,data:fuji}
+};
+let courseKeys=['CITY','FUJI','MOUNTAIN','NORD'],courseIndex=0;
+function switchCourse(){
+ courseIndex=(courseIndex+1)%courseKeys.length;const name=courseKeys[courseIndex];
+ originalTrack.visible=name==='CITY';fujiTrack.visible=name==='FUJI';mountainTrack.visible=name==='MOUNTAIN';nordTrack.visible=name==='NORD';
+ ground.visible=(name==='CITY'||name==='FUJI');
+ if(name==='MOUNTAIN'||name==='NORD'){ground.visible=false;}
+ const d=courseDefs[name].data;curve=d.curve;samples=d.samples;activeTrackWidth=d.width;startP=d.start;startT=d.tangent;courseName=name;
+ car.position.set(startP.x,startP.y||0,startP.z);car.rotation.set(-Math.atan2(startT.y||0,Math.hypot(startT.x,startT.z)),Math.atan2(-startT.x,-startT.z),0);bodyVisual.rotation.set(0,0,0);bodyPitch=0;bodyRoll=0;roadPitch=0;speed=0;gear=1;engineRPM=850;slipAmount=0;lateralVelocity=0;yawRate=0;shiftTimer=0;elapsed=0;releaseControls();updateBrakeLamps();$('trackBtn').textContent=courseName==='NORD'?'COURSE: NORD (APPROX.)':`COURSE: ${courseName}`;$('lap').textContent='TIME 00:00.0';$('speed').textContent='000';updateFollowCamera(0,true);updateAudio();
+}
+$('trackBtn').addEventListener('click',switchCourse);$('trackBtn').textContent='COURSE: CITY';
+$('settingsBtn').addEventListener('click',()=>{$('setup').style.display='flex';releaseControls()});
+$('setupClose').addEventListener('click',()=>{$('setup').style.display='none'});
+$('throttleStrength').addEventListener('input',e=>{throttleScale=Number(e.target.value)/100;$('throttleValue').textContent=e.target.value+'%'});
+$('brakeStrength').addEventListener('input',e=>{brakeScale=Number(e.target.value)/100;$('brakeValue').textContent=e.target.value+'%'});
+
+function nearestTrackPoint(pos){
+ // Find the closest point on each centerline segment (not just the sampled vertices).
+ // This avoids false lateral distances at tight bends and between sparse samples.
+ let bestSq=Infinity,bestP=null,bestN=null,bestSigned=0,bestGrade=0,bestTx=0,bestTz=-1;
+ const count=samples.length;
+ const segmentCount=curve.closed?count:count-1;
+ for(let i=0;i<segmentCount;i++){
+  const a=samples[i],b=samples[(i+1)%count];
+  const dx=b.x-a.x,dz=b.z-a.z,lenSq=dx*dx+dz*dz;
+  if(lenSq<1e-8) continue;
+  const u=THREE.MathUtils.clamp(((pos.x-a.x)*dx+(pos.z-a.z)*dz)/lenSq,0,1);
+  const px=a.x+dx*u,pz=a.z+dz*u,rx=pos.x-px,rz=pos.z-pz;
+  const dSq=rx*rx+rz*rz;
+  if(dSq<bestSq){
+   bestSq=dSq;bestP=new THREE.Vector3(px,a.y+(b.y-a.y)*u,pz);
+   const dy=b.y-a.y;
+   const inv=1/Math.sqrt(lenSq),tx=dx*inv,tz=dz*inv;
+   bestN=new THREE.Vector3(tz,0,-tx);
+   bestSigned=rx*bestN.x+rz*bestN.z;
+   bestGrade=Math.atan2(dy,Math.sqrt(lenSq));bestTx=tx;bestTz=tz;
+  }
+ }
+ return {distance:Math.sqrt(bestSq),point:bestP,normal:bestN,signed:bestSigned,grade:bestGrade,tangentX:bestTx,tangentZ:bestTz};
+}
+function distanceToTrack(pos){return nearestTrackPoint(pos).distance}
+function resolveWallCollision(){
+ const hit=nearestTrackPoint(car.position);
+ // Car half-width is ~0.9 m. Allow a small tyre-edge tolerance before contact.
+ const limit=Math.max(0,activeTrackWidth/2-.82);
+ if(hit.point && Math.abs(hit.signed)>limit){
+  const side=Math.sign(hit.signed)||1;
+  const outward=hit.normal.clone().multiplyScalar(side);
+  // Push the car just inside the barrier to prevent repeated penetration.
+  car.position.x=hit.point.x+outward.x*limit;
+  car.position.z=hit.point.z+outward.z*limit;
+  const forward=new THREE.Vector3(0,0,-1).applyQuaternion(car.quaternion);
+  const right=new THREE.Vector3(1,0,0).applyQuaternion(car.quaternion);
+  let velocity=forward.clone().multiplyScalar(reverseMode?-speed:speed).addScaledVector(right,lateralVelocity);
+  const vn=velocity.dot(outward);
+  if(vn>0){
+   // A barrier hit should scrub speed, not act like an invisible brake.
+   // Keep a controlled rebound component and preserve most tangential motion.
+   const normalPart=outward.clone().multiplyScalar(vn);
+   const tangentPart=velocity.clone().sub(normalPart).multiplyScalar(.94);
+   velocity=tangentPart.addScaledVector(outward,-vn*.52);
+  }
+  const fwd=velocity.dot(forward),sideways=velocity.dot(right);
+  reverseMode=fwd<-.15;
+  // Preserve both forward and lateral components after impact. Using only |fwd|
+  // made oblique impacts collapse the car's speed to almost zero.
+  const collisionSpeedCap=spec().torqueCurve?spec().top/3.6:MAX_SPEED*spec().top;
+   speed=Math.min(collisionSpeedCap,velocity.length());
+  lateralVelocity=sideways;
+  yawRate*=.72;
+  slipAmount=Math.max(slipAmount,.10);
+ }
+}
+
+const mapCanvas=$('courseMap'),mapCtx=mapCanvas.getContext('2d');
+function drawCourseMap(){
+ if(!mapCtx||!curve||!samples||samples.length<2)return;
+ const W=mapCanvas.width,H=mapCanvas.height,pad=20;
+ let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+ for(const p of samples){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);}
+ const spanX=Math.max(1,maxX-minX),spanZ=Math.max(1,maxZ-minZ),scale=Math.min((W-2*pad)/spanX,(H-2*pad)/spanZ);
+ const ox=(W-spanX*scale)/2,oz=(H-spanZ*scale)/2;
+ const xy=p=>[ox+(p.x-minX)*scale,H-(oz+(p.z-minZ)*scale)];
+ mapCtx.clearRect(0,0,W,H);
+ mapCtx.fillStyle='rgba(4,13,22,.88)';mapCtx.fillRect(0,0,W,H);
+ mapCtx.strokeStyle='rgba(255,255,255,.12)';mapCtx.lineWidth=1;
+ for(let g=1;g<4;g++){mapCtx.beginPath();mapCtx.moveTo(W*g/4,0);mapCtx.lineTo(W*g/4,H);mapCtx.stroke();mapCtx.beginPath();mapCtx.moveTo(0,H*g/4);mapCtx.lineTo(W,H*g/4);mapCtx.stroke();}
+ mapCtx.beginPath();
+ samples.forEach((p,i)=>{const [x,y]=xy(p);if(i===0)mapCtx.moveTo(x,y);else mapCtx.lineTo(x,y);});
+ mapCtx.closePath();mapCtx.lineJoin='round';mapCtx.lineCap='round';mapCtx.strokeStyle='#e7edf2';mapCtx.lineWidth=5;mapCtx.stroke();
+ const [cx,cy]=xy(car.position);
+ mapCtx.save();mapCtx.translate(cx,cy);
+ const fwd=new THREE.Vector3(0,0,-1).applyQuaternion(car.quaternion);
+ const angle=Math.atan2(fwd.x,-fwd.z);mapCtx.rotate(angle);
+ mapCtx.fillStyle='#36d7ff';mapCtx.strokeStyle='#07111d';mapCtx.lineWidth=2;
+ mapCtx.beginPath();mapCtx.moveTo(0,-11);mapCtx.lineTo(7,8);mapCtx.lineTo(0,5);mapCtx.lineTo(-7,8);mapCtx.closePath();mapCtx.fill();mapCtx.stroke();
+ mapCtx.restore();
+}
+drawCourseMap();
+function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.035);prev=now;if(started&&!paused){
+ elapsed+=dt;updateBrakeLamps();
+ // Reverse is selected by holding REV. If moving forward, first brake to a stop;
+ // once stationary, throttle drives the car backwards.
+ if(reverseRequest && speed<1.2) reverseMode=true;
+ if(!reverseRequest && speed<1.2) reverseMode=false;
+ let longitudinal=0;
+ if(reverseMode){
+   // Reverse pedal mapping: GAS accelerates backwards; BRAKE slows/stops.
+   if(gas) longitudinal=(spec().torqueCurve?engineAccel()*.62:ACCEL*.62*spec().accel)*throttleScale;
+   if(braking) longitudinal=-(spec().brake||BRAKE)*brakeScale;
+   if(!gas && !braking) longitudinal-=.8;
+ }else if(reverseRequest){
+   // Selecting REV while moving forward brakes the car to a stop first.
+   longitudinal=speed>0 ? -(spec().brake||BRAKE)*brakeScale : 0;
+ }else{
+   if(gas) longitudinal=engineAccel()*throttleScale;
+   if(braking) longitudinal-=(spec().brake||BRAKE)*brakeScale;
+   else if(!gas) longitudinal-=.8;
+ }
+ if(shiftTimer>0){shiftTimer=Math.max(0,shiftTimer-dt);if(gas)longitudinal*=.72;}
+ speed=THREE.MathUtils.clamp(speed+longitudinal*dt,0,spec().torqueCurve?spec().top/3.6:MAX_SPEED*spec().top);
+ // 8-speed automatic: staged upshifts/downshifts using all eight ratios.
+ // Ratios are representative of the ZF 8HP family; this is a simplified model.
+ const ratios=spec().ratios||[5.250,3.360,2.172,1.720,1.316,1.000,.822,.640];
+ const finalDrive=spec().finalDrive||2.813,wheelRadius=spec().wheelRadius||.34;
+ const wheelRPM=speed/(2*Math.PI*wheelRadius)*60;
+ const rpmAt=(g)=>Math.max(850,wheelRPM*ratios[g-1]*finalDrive);
+ let calculatedRPM=reverseMode?Math.max(850,Math.min(3000,850+speed*180)):rpmAt(gear);
+ // Upshift points: the 7th-to-8th shift is deliberately allowed at highway speed,
+ // so the transmission does not remain stuck in 6th/7th near the speed limiter.
+ const upshiftByGear=spec().torqueCurve?Array(spec().gears).fill(spec().shiftRPM):[6200,6200,6200,6000,5200,4400,3900,99999];
+ const upshiftRPM=gas?(throttleScale>.78?upshiftByGear[gear-1]:Math.min(spec().torqueCurve?5600:4800,upshiftByGear[gear-1])):99999;
+ if(!reverseMode && shiftTimer<=0 && gas && gear<spec().gears && calculatedRPM>=upshiftRPM){
+   gear++;shiftTimer=.24;
+ } else if(!reverseMode && shiftTimer<=0 && (braking || !gas) && gear>1){
+   // Shift down when the NEXT lower gear would be around 3,000–3,300 rpm.
+   // This makes high-speed deceleration step down progressively instead of
+   // waiting until low speed and cascading through several gears.
+   const nextGearRPM=rpmAt(gear-1);
+   const downshiftTarget=braking?3300:2850;
+   if(nextGearRPM<=downshiftTarget && nextGearRPM>850){
+     gear--;shiftTimer=.24;
+   }
+ }
+ // Kickdown: one ratio per completed shift, with an over-rev guard.
+ if(!reverseMode && shiftTimer<=0 && gas && gear>1 && calculatedRPM<2500 && speed>12){
+   const lowerRPM=rpmAt(gear-1);
+   if(lowerRPM<6200){gear--;shiftTimer=.24;}
+ }
+ calculatedRPM=rpmAt(gear);
+ engineRPM=THREE.MathUtils.clamp(calculatedRPM+(gas?220:0),850,spec().redline||6800);
+ if(shiftTimer>0){const progress=1-shiftTimer/.24;engineRPM=THREE.MathUtils.lerp(engineRPM,Math.max(1700,calculatedRPM*.78),Math.max(0,1-progress));}
+ let desired=steerAxis!==0?steerAxis:((R?1:0)-(L?1:0));
+ // In reverse, steering response is inverted relative to the vehicle's forward direction.
+ if(reverseMode) desired=-desired;
+ // Remove tiny thumb-stick drift and use a progressive response around center.
+ const deadZone=.085;
+ desired=Math.abs(desired)<deadZone?0:Math.sign(desired)*Math.pow((Math.abs(desired)-deadZone)/(1-deadZone),1.22);
+ steerInput=THREE.MathUtils.damp(steerInput,desired,8.5,dt);
+ // Progressive steering authority: less steering lock at speed, but still enough
+ // authority for a deliberate countersteer.
+ let speedFactor=1/(1+Math.pow(speed/38,1.20)*.25);
+ let targetAngle=steerInput*MAX_STEER*spec().steer*speedFactor;
+ steerAngle=THREE.MathUtils.damp(steerAngle,targetAngle,5.2,dt);
+ const v=Math.max(speed,.1);
+ let desiredYaw=v/(spec().wheelbase||WHEELBASE)*Math.tan(steerAngle);
+ // High-grip tyre assumption: 1.50 g peak combined tyre-force capacity.
+ // Braking/acceleration consumes part of the same grip budget (friction circle).
+ const requestedLateralG=Math.abs(desiredYaw*v/9.81);
+ const longitudinalGForTyres=Math.abs(longitudinal/9.81);
+ const lateralGripG=Math.sqrt(Math.max(.20,((spec().maxLatG||MAX_LAT_G)*spec().grip)*((spec().maxLatG||MAX_LAT_G)*spec().grip)-
+   Math.min(longitudinalGForTyres,(spec().maxLatG||MAX_LAT_G)*spec().grip*.98)**2));
+ const maxYaw=lateralGripG*9.81/v;
+ desiredYaw=THREE.MathUtils.clamp(desiredYaw,-maxYaw,maxYaw);
+
+ // Stable baseline: the car tracks straight when steering is neutral.
+ // Rear slip appears only when requested cornering exceeds the remaining grip.
+ const cornerDemand=requestedLateralG;
+ const highSpeedFactor=THREE.MathUtils.smoothstep(v,24,38);
+ const overLimit=THREE.MathUtils.clamp((cornerDemand-lateralGripG)*.55,0,.38)*highSpeedFactor;
+ const turnSign=Math.sign(desiredYaw || yawRate || 1);
+ // No automatic countersteer impulse: the rear only steps out beyond the grip limit.
+ const rearSlipTarget=-turnSign*v*overLimit*.035;
+ lateralVelocity=THREE.MathUtils.damp(lateralVelocity,rearSlipTarget,overLimit>0?3.0:6.5,dt);
+ const yawTarget=desiredYaw + turnSign*overLimit*.035;
+ yawRate=THREE.MathUtils.damp(yawRate,yawTarget,6.0,dt);
+ if(Math.abs(steerInput)<.025){
+   yawRate=THREE.MathUtils.damp(yawRate,0,5.5,dt);
+   lateralVelocity=THREE.MathUtils.damp(lateralVelocity,0,6.0,dt);
+ }
+ car.rotation.y-=yawRate*dt;
+ const forward=new THREE.Vector3(0,0,-1).applyQuaternion(car.quaternion);
+ const right=new THREE.Vector3(1,0,0).applyQuaternion(car.quaternion);
+ car.position.addScaledVector(forward,(reverseMode?-speed:speed)*dt);
+ car.position.addScaledVector(right,lateralVelocity*dt);
+ resolveWallCollision();
+ const roadContact=nearestTrackPoint(car.position);
+ if(roadContact.point){
+  car.position.y=roadContact.point.y+.03;
+  // Measure road height beneath front and rear axle probes. This follows the
+  // actual grade in the vehicle's travel direction, including downhill sections,
+  // instead of relying on a potentially sign-flipped centerline tangent.
+  const fwdNow=new THREE.Vector3(0,0,-1).applyQuaternion(car.quaternion);
+  const probeHalf=(spec().wheelbase||WHEELBASE)*.5;
+  const frontHit=nearestTrackPoint(car.position.clone().addScaledVector(fwdNow,probeHalf));
+  const rearHit=nearestTrackPoint(car.position.clone().addScaledVector(fwdNow,-probeHalf));
+  if(frontHit.point&&rearHit.point){
+   const targetRoadPitch=Math.atan2(frontHit.point.y-rearHit.point.y,probeHalf*2);
+   roadPitch=THREE.MathUtils.damp(roadPitch,targetRoadPitch,11,dt);
+   car.rotation.x=roadPitch;
+  }
+ }
+ // Weight transfer: pitch under acceleration/braking, roll under cornering.
+ const lateralG=yawRate*speed/9.81;
+ const longitudinalG=(longitudinal/9.81);
+ bodyRoll=THREE.MathUtils.damp(bodyRoll,THREE.MathUtils.clamp(-lateralG*.055,-.075,.075),4.5,dt);
+ bodyPitch=THREE.MathUtils.damp(bodyPitch,THREE.MathUtils.clamp(longitudinalG*.035,-.055,.035),3.5,dt);
+ bodyVisual.rotation.z=bodyRoll;
+ bodyVisual.rotation.x=bodyPitch;
+ // Slip rises when lateral demand exceeds tyre grip; it drives the squeal layer.
+ const gripDemand=Math.abs(yawRate*speed/9.81);
+ const tireLimit=(spec().maxLatG||MAX_LAT_G)*spec().grip;
+ const visibleRearSlip=THREE.MathUtils.clamp(Math.abs(lateralVelocity)/Math.max(speed,1),0,.48);
+ // Squeal is reserved for genuine tyre saturation: small steering inputs and
+ // ordinary cornering remain quiet. Low-speed manoeuvres do not trigger it.
+ const tireSlip=speed>11 ? THREE.MathUtils.clamp((gripDemand-tireLimit*.94)*.42,0,.28) : 0;
+ const rearSlip=speed>11 ? THREE.MathUtils.clamp((visibleRearSlip-.075)*.42,0,.16) : 0;
+ const targetSlip=Math.max(tireSlip,rearSlip);
+ slipAmount=THREE.MathUtils.damp(slipAmount,targetSlip,targetSlip>slipAmount?4.0:9.5,dt);
+ if(slipAmount<.018)slipAmount=0;
+ // No offTrack flag is defined in this build; avoid a per-frame ReferenceError.
+ $('speed').textContent=String(Math.round(speed*3.6)).padStart(3,'0');
+ $('gear').textContent=reverseMode?'R · REV':`D · ${gear}${shiftTimer>0?'  ⇅':''}`;$('rpm').textContent=`${Math.round(engineRPM)} RPM`;
+ let m=Math.floor(elapsed/60),s=(elapsed%60).toFixed(1).padStart(4,'0');$('lap').textContent=`TIME ${String(m).padStart(2,'0')}:${s}`;updateAudio();
+ }
+ if((Math.floor(now/80)%2)===0)drawCourseMap();
+ updateFollowCamera(dt);renderer.render(scene,camera)}
+requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
