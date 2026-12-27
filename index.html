@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>M340i Racing v20.2</title><meta name="theme-color" content="#101820"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.svg">
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>M340i Racing v20.3</title><meta name="theme-color" content="#101820"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.svg">
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,-apple-system,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -35,7 +35,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;col
  <div id="controls"><div class="cluster"><div id="steerPad" aria-label="steering joystick"><div id="steerKnob"></div></div></div><div class="cluster"><button class="ctrl" id="reverse">R / D</button><button class="ctrl brake" id="brake">BRAKE</button><button class="ctrl gas" id="gas">GAS</button></div></div>
 </div>
 <div id="courseMapWrap"><canvas id="courseMap" width="232" height="232"></canvas><div id="mapLabel">COURSE MAP</div></div>
-<div id="start" class="overlay"><div class="panel"><h1>M340i RACING v20.2</h1><p>M340i・M3・911・GR86を選んで走れる3Dドライビング試作。<br>市街地・富士スピードウェイ・高低差のある峠・ニュルブルクリンク風コースを収録。左のスティックで操舵します。</p><button class="action" id="go">DRIVE START</button><p class="small">車種ごとに加速・最高速・グリップを調整。コースは試作レイアウトです。ニュルブルクリンクは実測データによる完全再現ではありません。</p></div></div>
+<div id="start" class="overlay"><div class="panel"><h1>M340i RACING v20.3</h1><p>M340i・M3・911・GR86を選んで走れる3Dドライビング試作。<br>市街地・富士スピードウェイ・高低差のある峠・ニュルブルクリンク風コースを収録。左のスティックで操舵します。</p><button class="action" id="go">DRIVE START</button><p class="small">車種ごとに加速・最高速・グリップを調整。コースは試作レイアウトです。ニュルブルクリンクは実測データによる完全再現ではありません。</p></div></div>
 <div id="setup" class="overlay" style="display:none;z-index:6"><div class="panel">
 <h1>DRIVING SETUP</h1>
 <p>アクセル・ブレーキの効き具合を調整できます。</p>
@@ -265,6 +265,25 @@ const mountainRaw=[[-10,-300],[80,-270],[155,-210],[180,-125],[130,-60],[45,-35]
 const mountainElevated=mountainRaw.map((v,i)=>[v[0],v[1],5+16*Math.sin(2*Math.PI*i/mountainRaw.length)+4*Math.sin(6*Math.PI*i/mountainRaw.length)]);
 const mountainCurve=makeLoop(mountainElevated);
 const mountain=addCourseSurface(mountainTrack,mountainCurve,15,780);
+// A broad height field follows the mountain road elevation and fades into the valley.
+// This gives the road shoulders and forest a continuous ground surface instead of a flat plane.
+const mountainHeightSamples=mountainCurve.getPoints(700);
+function mountainTerrainHeight(x,z){
+ let nearest=Infinity,base=0;
+ for(const q of mountainHeightSamples){const dx=x-q.x,dz=z-q.z,d2=dx*dx+dz*dz;if(d2<nearest){nearest=d2;base=q.y;}}
+ const d=Math.sqrt(nearest),fade=1-THREE.MathUtils.smoothstep(d,28,190);
+ return Math.max(0,base*fade);
+}
+{
+ const size=1100,segments=90,half=size/2,positions=[],indices=[];
+ for(let iz=0;iz<=segments;iz++)for(let ix=0;ix<=segments;ix++){
+  const x=-half+size*ix/segments,z=-half+size*iz/segments;
+  positions.push(x,mountainTerrainHeight(x,z)-.12,z);
+  if(ix<segments&&iz<segments){const a=iz*(segments+1)+ix,b=a+1,c=a+segments+1,d=c+1;indices.push(a,c,b,b,c,d);}
+ }
+ const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));tg.setIndex(indices);tg.computeVertexNormals();
+ const terrain=new THREE.Mesh(tg,grass);terrain.receiveShadow=true;mountainTrack.add(terrain);
+}
 // Forest placement is constrained by the visible barrier line, not merely by a nominal offset.
 // Reject any tree whose full canopy could overlap the road/barrier anywhere along the loop.
 const mountainTreeTrunk=mat(0x514638), mountainTreeCanopy=mat(0x294b3c);
@@ -286,9 +305,10 @@ for(let i=0;i<360 && mountainTreesPlaced<180;i++){
  const x=p.x+n.x*side*offset, z=p.z+n.z*side*offset;
  if(!outsideMountainWall(x,z,crown)) continue;
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.48,3.8,5),mountainTreeTrunk);
- trunk.position.set(x,1.9,z); trunk.castShadow=true; mountainTrack.add(trunk);
+ const groundY=mountainTerrainHeight(x,z);
+ trunk.position.set(x,groundY+1.9,z); trunk.castShadow=true; mountainTrack.add(trunk);
  const canopy=new THREE.Mesh(new THREE.ConeGeometry(crown,h,6),mountainTreeCanopy);
- canopy.position.set(x,3.8+h*.43,z); canopy.castShadow=true; mountainTrack.add(canopy);
+ canopy.position.set(x,groundY+3.8+h*.43,z); canopy.castShadow=true; mountainTrack.add(canopy);
  mountainTreesPlaced++;
 }
 // Distant valley trees use the same wall-clearance test; no tree is allowed inside the barrier.
@@ -301,7 +321,7 @@ for(let i=0;i<240 && distantMountainTreesPlaced<90;i++){
  const x=p.x+n.x*side*offset, z=p.z+n.z*side*offset;
  if(!outsideMountainWall(x,z,crown)) continue;
  const tree=new THREE.Mesh(new THREE.ConeGeometry(crown,h,6),mountainTreeCanopy);
- tree.position.set(x,h/2,z); mountainTrack.add(tree); distantMountainTreesPlaced++;
+ tree.position.set(x,mountainTerrainHeight(x,z)+h/2,z); mountainTrack.add(tree); distantMountainTreesPlaced++;
 }
 const nordRaw=[
  [-390,-300],[-260,-390],[-80,-430],[110,-410],[285,-330],[390,-190],
@@ -403,6 +423,7 @@ $('carBtn').addEventListener('click',()=>{const keys=Object.keys(vehicleSpecs),i
 // Steering wheel angles and vehicle dynamics: bicycle model + high-grip friction-circle tyre limit.
 const WHEELBASE=2.85,MAX_STEER=.60,MAX_LAT_G=1.50,MAX_SPEED=83.333,ACCEL=6.8,BRAKE=9.5;
 const spec=()=>vehicleSpecs[selectedCar];
+const maxSpeedMs=()=>spec().torqueCurve?(spec().top/3.6):(MAX_SPEED*spec().top);
 function engineTorqueAt(rpm){const c=spec().torqueCurve;if(!c)return null;if(rpm<=c[0][0])return c[0][1];for(let i=1;i<c.length;i++){if(rpm<=c[i][0]){const a=c[i-1],b=c[i],t=(rpm-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*t;}}return c[c.length-1][1];}
 function engineAccel(){const v=spec();if(!v.torqueCurve)return ACCEL*v.accel;const wheelRPM=Math.max(850,speed/(2*Math.PI*v.wheelRadius)*60);const rpm=Math.min(v.redline,wheelRPM*v.ratios[gear-1]*v.finalDrive);const torque=engineTorqueAt(rpm);const converter= speed<8?1.22:1;const wheelForce=torque*v.ratios[gear-1]*v.finalDrive*v.efficiency*converter/v.wheelRadius;return wheelForce/v.weight;}
 let startP=curve.getPointAt(.02),startT=curve.getTangentAt(.02);let courseName="CITY";car.position.set(startP.x,0,startP.z);startT=startT.clone().multiplyScalar(-1);car.rotation.y=Math.atan2(-startT.x,-startT.z);
@@ -497,7 +518,7 @@ function switchCourse(){
  const d=courseDefs[name].data;curve=d.curve;samples=d.samples;activeTrackWidth=d.width;startP=d.start;startT=d.tangent;courseName=name;
  car.position.set(startP.x,startP.y||0,startP.z);car.rotation.set(-Math.atan2(startT.y||0,Math.hypot(startT.x,startT.z)),Math.atan2(-startT.x,-startT.z),0);bodyVisual.rotation.set(0,0,0);bodyPitch=0;bodyRoll=0;speed=0;gear=1;engineRPM=850;slipAmount=0;lateralVelocity=0;yawRate=0;shiftTimer=0;elapsed=0;releaseControls();updateBrakeLamps();$('trackBtn').textContent=courseName==='NORD'?'COURSE: NORD (APPROX.)':`COURSE: ${courseName}`;$('lap').textContent='TIME 00:00.0';$('speed').textContent='000';updateAudio();
 }
-$('trackBtn').addEventListener('click',switchCourse);$('trackBtn').textContent='COURSE: CITY';
+$('trackBtn').addEventListener('click',switchCourse);$('trackBtn').textContent='COURSE: CITY';drawCourseMap();
 $('settingsBtn').addEventListener('click',()=>{$('setup').style.display='flex';releaseControls()});
 $('setupClose').addEventListener('click',()=>{$('setup').style.display='none'});
 $('throttleStrength').addEventListener('input',e=>{throttleScale=Number(e.target.value)/100;$('throttleValue').textContent=e.target.value+'%'});
@@ -551,7 +572,7 @@ function resolveWallCollision(){
   }
   const fwd=velocity.dot(forward),sideways=velocity.dot(right);
   reverseMode=fwd<-.15;
-  speed=Math.min(MAX_SPEED*spec().top,Math.abs(fwd));
+  speed=Math.min(maxSpeedMs(),Math.abs(fwd));
   lateralVelocity=sideways;
   yawRate*=.82;
   slipAmount=Math.max(slipAmount,.16);
@@ -582,7 +603,6 @@ function drawCourseMap(){
  mapCtx.beginPath();mapCtx.moveTo(0,-11);mapCtx.lineTo(7,8);mapCtx.lineTo(0,5);mapCtx.lineTo(-7,8);mapCtx.closePath();mapCtx.fill();mapCtx.stroke();
  mapCtx.restore();
 }
-drawCourseMap(); // mapCtx is initialized before the first draw.
 function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.035);prev=now;if(started&&!paused){
  elapsed+=dt;updateBrakeLamps();
  // Reverse is selected by holding REV. If moving forward, first brake to a stop;
@@ -702,7 +722,23 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.
  let m=Math.floor(elapsed/60),s=(elapsed%60).toFixed(1).padStart(4,'0');$('lap').textContent=`TIME ${String(m).padStart(2,'0')}:${s}`;updateAudio();
  }
  if((Math.floor(now/80)%2)===0)drawCourseMap();
- const follow=new THREE.Vector3(0,2.65,7.4).applyQuaternion(car.quaternion).add(car.position);camera.position.lerp(follow,.12);camera.lookAt(car.position.clone().add(new THREE.Vector3(0,1.0,-5.5).applyQuaternion(car.quaternion)));renderer.render(scene,camera)}
+ // Stable chase camera: follow heading only. Do not inherit chassis pitch/roll,
+ // otherwise steep grades tilt the horizon and can make the car appear as a flat slab.
+ const yaw=car.rotation.y;
+ const desiredCamera=new THREE.Vector3(0,4.0,9.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).add(car.position);
+ const cameraBlend=1-Math.exp(-4.8*dt);
+ camera.position.lerp(desiredCamera,cameraBlend);
+ camera.up.set(0,1,0);
+ const forwardView=new THREE.Vector3(0,0,-1).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ const lookTarget=car.position.clone().add(new THREE.Vector3(0,1.05,0)).addScaledVector(forwardView,2.6);
+ camera.lookAt(lookTarget);
+ renderer.render(scene,camera)}
+// Place the camera behind the initial vehicle before the first render.
+{
+ const yaw=car.rotation.y;
+ camera.position.copy(new THREE.Vector3(0,4.0,9.2).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).add(car.position));
+ camera.lookAt(car.position.clone().add(new THREE.Vector3(0,1.05,-2.6).applyAxisAngle(new THREE.Vector3(0,1,0),yaw)));
+}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
