@@ -325,12 +325,28 @@ for(let i=0;i<240 && distantMountainTreesPlaced<90;i++){
  const tree=new THREE.Mesh(new THREE.ConeGeometry(crown,h,6),mountainTreeCanopy);
  tree.position.set(x,h/2,z); mountainTrack.add(tree); distantMountainTreesPlaced++;
 }
+// Nordschleife-style asymmetric layout: long Döttinger Höhe straight, tight
+// western technical section, southern Karussell hairpin and eastern fast section.
+// This remains a visual/driving approximation, not surveyed GPS geometry.
 const nordRaw=[
- [-390,-300],[-260,-390],[-80,-430],[110,-410],[285,-330],[390,-190],
- [430,-20],[395,155],[300,300],[145,405],[-35,435],[-220,385],
- [-365,285],[-440,125],[-455,-55],[-420,-220]
+ [-430,-335],[-350,-360],[-250,-370],[-145,-365],[-45,-350],[55,-325],[145,-290],
+ [225,-245],[285,-185],[315,-115],[305,-55],[270,-15],[225,5],[190,-20],
+ [155,-65],[120,-85],[85,-60],[65,-15],[75,35],[110,75],[155,100],[205,125],
+ [245,165],[265,215],[245,265],[205,295],[155,285],[120,250],[105,205],[75,170],
+ [30,155],[-20,165],[-65,195],[-95,240],[-125,285],[-170,310],[-220,295],
+ [-255,260],[-270,215],[-255,175],[-225,145],[-205,105],[-220,65],[-265,40],
+ [-315,25],[-355,-5],[-375,-50],[-360,-95],[-325,-125],[-285,-145],[-255,-180],
+ [-245,-225],[-270,-265],[-315,-285],[-365,-280],[-405,-255],[-435,-220],
+ [-455,-180],[-445,-130],[-415,-95],[-385,-65],[-375,-25],[-390,15],[-425,45],
+ [-455,85],[-465,130],[-445,175],[-410,205],[-370,225],[-330,255],[-300,295],
+ [-285,335],[-245,360],[-190,365],[-135,350],[-90,325],[-45,300],[5,275],
+ [60,250],[115,235],[165,245],[210,270],[250,305],[285,340],[320,355],[355,340],
+ [380,310],[390,270],[380,230],[355,195],[325,165],[300,130],[285,90],[280,45],
+ [290,0],[320,-45],[360,-90],[390,-145],[400,-205],[375,-255],[330,-290],
+ [270,-315],[200,-335],[120,-350],[35,-365],[-55,-380],[-145,-390],[-235,-390],[-330,-375]
 ];
-const nordElevated=nordRaw.map((v,i)=>[v[0],v[1],8+22*Math.sin(2*Math.PI*i/nordRaw.length)+6*Math.sin(6*Math.PI*i/nordRaw.length)]);
+// Deterministic, multi-frequency elevation gives the lap a varied vertical profile.
+const nordElevated=nordRaw.map((v,i)=>[v[0],v[1],12+15*Math.sin(2*Math.PI*i/nordRaw.length)+8*Math.sin(7*Math.PI*i/nordRaw.length)+4*Math.sin(15*Math.PI*i/nordRaw.length)]);
 const nordCurve=makeLoop(nordElevated);
 const nord=addCourseSurface(nordTrack,nordCurve,18,1500);
 addWallDirectionArrows(nordTrack,nordCurve,18,76,-1);
@@ -429,7 +445,7 @@ function engineTorqueAt(rpm){const c=spec().torqueCurve;if(!c)return null;if(rpm
 function engineAccel(){const v=spec();if(!v.torqueCurve)return ACCEL*v.accel;const wheelRPM=Math.max(850,speed/(2*Math.PI*v.wheelRadius)*60);const rpm=Math.min(v.redline,wheelRPM*v.ratios[gear-1]*v.finalDrive);const torque=engineTorqueAt(rpm);const converter= speed<8?1.22:1;const wheelForce=torque*v.ratios[gear-1]*v.finalDrive*v.efficiency*converter/v.wheelRadius;return wheelForce/v.weight;}
 let startP=curve.getPointAt(.02),startT=curve.getTangentAt(.02);let courseName="CITY";car.position.set(startP.x,0,startP.z);startT=startT.clone().multiplyScalar(-1);car.rotation.y=Math.atan2(-startT.x,-startT.z);
 let speed=0,steerInput=0,steerAxis=0,steerAngle=0,gas=false,braking=false,reverseMode=false,reverseRequest=false,L=false,R=false,started=false,paused=false,elapsed=0,prev=performance.now(),yawRate=0,lateralVelocity=0;
-let gear=1,engineRPM=850,shiftTimer=0,slipAmount=0,bodyPitch=0,bodyRoll=0;
+let gear=1,engineRPM=850,shiftTimer=0,slipAmount=0,bodyPitch=0,bodyRoll=0,roadPitch=0;
 let throttleScale=1,brakeScale=1;
 
 let audio=null,engineGain=null,osc1=null,osc2=null,filter=null,noiseGain=null,skidGain=null,skidOsc=null;
@@ -519,7 +535,7 @@ function switchCourse(){
  ground.visible=(name==='CITY'||name==='FUJI');
  if(name==='MOUNTAIN'||name==='NORD'){ground.visible=false;}
  const d=courseDefs[name].data;curve=d.curve;samples=d.samples;activeTrackWidth=d.width;startP=d.start;startT=d.tangent;courseName=name;
- car.position.set(startP.x,startP.y||0,startP.z);car.rotation.set(-Math.atan2(startT.y||0,Math.hypot(startT.x,startT.z)),Math.atan2(-startT.x,-startT.z),0);bodyVisual.rotation.set(0,0,0);bodyPitch=0;bodyRoll=0;speed=0;gear=1;engineRPM=850;slipAmount=0;lateralVelocity=0;yawRate=0;shiftTimer=0;elapsed=0;releaseControls();updateBrakeLamps();$('trackBtn').textContent=courseName==='NORD'?'COURSE: NORD (APPROX.)':`COURSE: ${courseName}`;$('lap').textContent='TIME 00:00.0';$('speed').textContent='000';updateAudio();
+ car.position.set(startP.x,startP.y||0,startP.z);car.rotation.set(-Math.atan2(startT.y||0,Math.hypot(startT.x,startT.z)),Math.atan2(-startT.x,-startT.z),0);bodyVisual.rotation.set(0,0,0);bodyPitch=0;bodyRoll=0;roadPitch=0;speed=0;gear=1;engineRPM=850;slipAmount=0;lateralVelocity=0;yawRate=0;shiftTimer=0;elapsed=0;releaseControls();updateBrakeLamps();$('trackBtn').textContent=courseName==='NORD'?'COURSE: NORD (APPROX.)':`COURSE: ${courseName}`;$('lap').textContent='TIME 00:00.0';$('speed').textContent='000';updateAudio();
 }
 $('trackBtn').addEventListener('click',switchCourse);$('trackBtn').textContent='COURSE: CITY';
 $('settingsBtn').addEventListener('click',()=>{$('setup').style.display='flex';releaseControls()});
@@ -705,7 +721,21 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.
  car.position.addScaledVector(right,lateralVelocity*dt);
  resolveWallCollision();
  const roadContact=nearestTrackPoint(car.position);
- if(roadContact.point){car.position.y=roadContact.point.y+.03;const fwdNow=new THREE.Vector3(0,0,-1).applyQuaternion(car.quaternion);const dir=Math.sign(fwdNow.x*roadContact.tangentX+fwdNow.z*roadContact.tangentZ)||1;car.rotation.x=(roadContact.grade||0)*dir;}
+ if(roadContact.point){
+  car.position.y=roadContact.point.y+.03;
+  // Measure road height beneath front and rear axle probes. This follows the
+  // actual grade in the vehicle's travel direction, including downhill sections,
+  // instead of relying on a potentially sign-flipped centerline tangent.
+  const fwdNow=new THREE.Vector3(0,0,-1).applyQuaternion(car.quaternion);
+  const probeHalf=(spec().wheelbase||WHEELBASE)*.5;
+  const frontHit=nearestTrackPoint(car.position.clone().addScaledVector(fwdNow,probeHalf));
+  const rearHit=nearestTrackPoint(car.position.clone().addScaledVector(fwdNow,-probeHalf));
+  if(frontHit.point&&rearHit.point){
+   const targetRoadPitch=Math.atan2(frontHit.point.y-rearHit.point.y,probeHalf*2);
+   roadPitch=THREE.MathUtils.damp(roadPitch,targetRoadPitch,11,dt);
+   car.rotation.x=roadPitch;
+  }
+ }
  // Weight transfer: pitch under acceleration/braking, roll under cornering.
  const lateralG=yawRate*speed/9.81;
  const longitudinalG=(longitudinal/9.81);
