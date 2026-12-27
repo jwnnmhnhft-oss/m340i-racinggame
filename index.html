@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>M340i Racing v21.3</title><meta name="theme-color" content="#101820"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.svg">
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>M340i Racing v21.8</title><meta name="theme-color" content="#101820"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.svg">
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,-apple-system,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -8,7 +8,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;col
 .top{display:flex;justify-content:space-between;align-items:start;padding:12px 14px;text-shadow:0 2px 8px #000}
 .pill{background:#07111dcc;border:1px solid #ffffff35;border-radius:12px;padding:8px 10px;font-size:10px;letter-spacing:.07em}
 #pauseBtn{pointer-events:auto;border:1px solid #ffffff55;background:#07111ddd;color:white;border-radius:12px;padding:9px 12px;font-weight:800;touch-action:none}
-#courseMapWrap{position:fixed;right:12px;top:205px;width:124px;height:124px;border:1px solid #ffffff88;border-radius:13px;background:#07111dcc;box-shadow:0 3px 12px #0008;pointer-events:none;overflow:hidden;z-index:2}
+#courseMapWrap{position:fixed;right:10px;top:82px;width:104px;height:104px;border:1px solid #ffffff88;border-radius:13px;background:#07111dcc;box-shadow:0 3px 12px #0008;pointer-events:none;overflow:hidden;z-index:2}
 #courseMap{width:100%;height:100%;display:block}
 #mapLabel{position:absolute;left:6px;top:4px;font-size:8px;letter-spacing:.12em;color:#eaf4ff;text-shadow:0 1px 3px #000}
 #speedbox{position:absolute;right:16px;bottom:145px;text-align:right;text-shadow:0 2px 8px #000}
@@ -35,7 +35,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;col
  <div id="controls"><div class="cluster"><div id="steerPad" aria-label="steering joystick"><div id="steerKnob"></div></div></div><div class="cluster"><button class="ctrl" id="reverse">R / D</button><button class="ctrl brake" id="brake">BRAKE</button><button class="ctrl gas" id="gas">GAS</button></div></div>
 </div>
 <div id="courseMapWrap"><canvas id="courseMap" width="232" height="232"></canvas><div id="mapLabel">COURSE MAP</div></div>
-<div id="start" class="overlay"><div class="panel"><h1>M340i RACING v21.3</h1><p>M340i・M3・911・GR86を選んで走れる3Dドライビング試作。<br>市街地・富士スピードウェイ・高低差のある峠・ニュルブルクリンク風コースを収録。左のスティックで操舵します。</p><button class="action" id="go">DRIVE START</button><p class="small">車種ごとに加速・最高速・グリップを調整。コースは試作レイアウトです。ニュルブルクリンクは実測データによる完全再現ではありません。</p></div></div>
+<div id="start" class="overlay"><div class="panel"><h1>M340i RACING v21.9</h1><p>M340i・M3・911・GR86を選んで走れる3Dドライビング試作。<br>市街地・富士スピードウェイ・高低差のある峠・ニュルブルクリンク風コースを収録。左のスティックで操舵します。</p><button class="action" id="go">DRIVE START</button><p class="small">車種ごとに加速・最高速・グリップを調整。コースは試作レイアウトです。ニュルブルクリンクは実測データによる完全再現ではありません。</p></div></div>
 <div id="setup" class="overlay" style="display:none;z-index:6"><div class="panel">
 <h1>DRIVING SETUP</h1>
 <p>アクセル・ブレーキの効き具合を調整できます。</p>
@@ -448,10 +448,22 @@ const vehicleSpecs={
  // 500 Nm from 1,800-5,000 rpm, 1,730 kg, 8HP ratios and 2.813 final drive.
  // Tire rolling radius uses the rear 255/35R19 nominal geometry; effective loaded
  // radius and detailed torque-curve shape remain simulation estimates.
- M340i:{label:'BMW M340i xDrive G20 LCI',paint:0x173b69,scale:[1,1,1],accel:1,top:360,grip:1.02,steer:1,gears:8,wheelbase:2.85,trackFront:1.580,trackRear:1.570,weight:1730,power:285000,torque:500,peakTorqueRPM:3000,redline:7000,ratios:[5.250,3.360,2.172,1.720,1.316,1.000,.822,.640],finalDrive:2.813,wheelRadius:.3305,efficiency:.88,drivetrain:'xDrive',torqueCurve:[[850,330],[1200,420],[1800,500],[2500,500],[3500,500],[4500,500],[5000,500],[5500,485],[5800,468],[6200,455],[6600,435],[7000,400]],shiftRPM:6500,brake:9.4,maxLatG:1.08,tractionG:.92,cdA:.64,rollingResistance:.012,cgHeight:.54,loadSensitivity:.12,suspension:{pitchDamping:4.2,rollDamping:4.8,pitchGain:.042,rollGain:.062},frontGripShare:.49,understeer:.10,yawInertia:2850,corneringStiffnessFront:88000,corneringStiffnessRear:96000,frontStaticLoad:.51},
- M3:{label:'BMW M3 Competition',paint:0x9b1720,scale:[1.045,1.015,1.015],accel:1.16,top:1.08,grip:1.08,steer:1.02,gears:8,wheelbase:2.857},
- '911':{label:'Porsche 911 Carrera S',paint:0xd8d5c8,scale:[.96,.94,.88],accel:1.08,top:1.04,grip:1.16,steer:1.12,gears:8,wheelbase:2.45},
- GR86:{label:'Toyota GR86 RZ 6AT',paint:0x8d1721,scale:[.91,.91,.89],accel:1,top:226,grip:1.0,steer:1.12,gears:6,wheelbase:2.575,weight:1290,power:173000,torque:250,peakTorqueRPM:3700,redline:7400,ratios:[3.538,2.060,1.404,1.000,.713,.582],finalDrive:3.909,wheelRadius:.323,efficiency:.86,torqueCurve:[[850,190],[1500,205],[2500,225],[3700,250],[4500,248],[5500,238],[6500,220],[7000,210],[7400,190]],shiftRPM:7100,brake:8.7,maxLatG:1.08}
+ M340i:{label:'BMW M340i xDrive G20 LCI',launchRPM:7000,paint:0x173b69,scale:[1,1,1],accel:1,top:360,grip:1.02,steer:1,gears:8,wheelbase:2.85,trackFront:1.580,trackRear:1.570,weight:1730,power:285000,torque:500,peakTorqueRPM:3000,redline:7000,ratios:[5.250,3.360,2.172,1.720,1.316,1.000,.822,.640],finalDrive:2.813,wheelRadius:.3305,efficiency:.88,drivetrain:'xDrive',torqueCurve:[[850,330],[1200,420],[1800,500],[2500,500],[3500,500],[4500,500],[5000,500],[5500,485],[5800,468],[6200,455],[6600,435],[7000,400]],shiftRPM:6500,brake:9.4,brakeHydraulic:9.4,brakeFrontBias:.70,brakeRotors:{frontDia:374,frontThick:36,rearDia:345,rearThick:24},maxLatG:1.08,tractionG:.92,cdA:.64,rollingResistance:.012,cgHeight:.54,loadSensitivity:.12,suspension:{pitchDamping:4.2,rollDamping:4.8,pitchGain:.042,rollGain:.062},frontGripShare:.49,understeer:.10},
+ // G80 M3 Competition Sedan, RWD, 8-speed M Steptronic. Japanese BMW data:
+ // 1,740 kg; 375 kW/510 PS at 6,250 rpm; 650 Nm at 2,750-5,500 rpm;
+ // ratios 5.000/3.200/2.143/1.720/1.313/1.000/.823/.640; final 3.154.
+ // Tire sizes 275/35R19 front, 285/30R20 rear. Engine curve between published
+ // anchor points, effective tire radius, CdA, grip and shift calibration are estimates.
+ M3:{label:'BMW M3 Competition G80 RWD',launchRPM:7200,paint:0x9b1720,scale:[1.045,1.015,1.015],accel:1,top:250,grip:1.0,steer:1,gears:8,wheelbase:2.855,trackFront:1.615,trackRear:1.605,weight:1740,power:375000,torque:650,peakTorqueRPM:4125,redline:7200,ratios:[5.000,3.200,2.143,1.720,1.313,1.000,.823,.640],finalDrive:3.154,wheelRadius:.3395,efficiency:.88,drivetrain:'RWD',gearboxType:'M Steptronic',torqueConverter:1.0,torqueCurve:[[850,420],[1200,500],[1800,590],[2400,635],[2750,650],[3500,650],[4500,650],[5500,650],[6000,615],[6250,572],[6800,520],[7200,455]],shiftRPM:6900,brake:10.0,brakeHydraulic:9.69,brakeFrontBias:.70,brakeRotors:{frontDia:380,frontThick:36,rearDia:370,rearThick:24},maxLatG:1.12,tractionG:.86,cdA:.72,rollingResistance:.012,cgHeight:.54,loadSensitivity:.12,suspension:{pitchDamping:4.0,rollDamping:4.7,pitchGain:.042,rollGain:.060},frontGripShare:.49,understeer:.08},
+ // 992.2 Carrera S Coupe, RWD, 8-speed PDK. Japan Porsche data: 1,550 kg,
+ // 353 kW/480 PS, 530 Nm, 7,500 rpm, 308 km/h. PDK ratios and tire sizes
+ // cross-checked against Porsche technical data. Rear final reduction 3.39 x .92 = 3.12.
+ // Curve shape between published torque/power anchors, CdA, grip and shift calibration are estimates.
+ '911':{label:'Porsche 911 Carrera S 992.2',launchRPM:7500,paint:0xd8d5c8,scale:[.96,.94,.88],accel:1,top:308,grip:1.0,steer:1.02,gears:8,wheelbase:2.45,trackFront:1.588,trackRear:1.555,weight:1550,power:353000,torque:530,peakTorqueRPM:4100,redline:7500,ratios:[4.89,3.17,2.15,1.56,1.18,.94,.76,.61],finalDrive:3.12,wheelRadius:.3582,efficiency:.90,drivetrain:'RWD',gearboxType:'8-speed PDK',torqueConverter:1.0,torqueCurve:[[850,300],[1200,360],[1600,450],[2000,510],[2200,530],[3000,530],[4000,530],[5000,530],[6000,530],[6500,518],[7000,480],[7500,420]],shiftRPM:7200,brake:10.8,brakeHydraulic:10.08,brakeFrontBias:.68,brakeRotors:{frontDia:408,frontThick:36,rearDia:380,rearThick:30},maxLatG:1.18,tractionG:.82,cdA:.62,rollingResistance:.011,cgHeight:.43,loadSensitivity:.10,suspension:{pitchDamping:4.5,rollDamping:5.0,pitchGain:.032,rollGain:.052},frontGripShare:.42,understeer:.04},
+ // ZN8 GR86 RZ 6AT, FR. Toyota Japan data: 1,290 kg; FA24 173 kW/235 PS
+ // at 7,000 rpm, 250 Nm at 3,700 rpm; 6AT ratios and 3.909 final drive.
+ // 215/40R18 nominal tire radius used. Torque curve shape and grip/drag estimates.
+ GR86:{label:'Toyota GR86 RZ ZN8 6AT',launchRPM:7400,paint:0x8d1721,scale:[.91,.91,.89],accel:1,top:226,grip:1.0,steer:1.02,gears:6,wheelbase:2.575,trackFront:1.520,trackRear:1.550,weight:1290,power:173000,torque:250,peakTorqueRPM:3700,redline:7400,ratios:[3.538,2.060,1.404,1.000,.713,.582],finalDrive:3.909,wheelRadius:.3146,efficiency:.86,drivetrain:'RWD',gearboxType:'6 Super ECT',torqueConverter:1.38,torqueCurve:[[850,175],[1200,190],[1800,210],[2500,230],[3200,245],[3700,250],[4500,248],[5500,238],[6500,220],[7000,210],[7400,190]],shiftRPM:7100,brake:8.7,brakeHydraulic:10.86,brakeFrontBias:.72,brakeRotors:{frontDia:294,frontThick:24,rearDia:290,rearThick:18},maxLatG:1.02,tractionG:.68,cdA:.62,rollingResistance:.012,cgHeight:.48,loadSensitivity:.12,suspension:{pitchDamping:3.8,rollDamping:4.4,pitchGain:.038,rollGain:.058},frontGripShare:.47,understeer:.10}
 };
 let selectedCar='M340i';
 function setCar(key){selectedCar=key;const spec=vehicleSpecs[key];bodyVisual.scale.set(...spec.scale);blue.color.setHex(spec.paint);const is911=key==='911',isGR86=key==='GR86';gr86Visual.visible=isGR86;for(const child of bodyVisual.children){if(child!==gr86Visual)child.visible=!isGR86;}cabin.visible=!is911&&!isGR86;roof.visible=!is911&&!isGR86;porscheCanopy.visible=porscheRoof.visible=porscheDucktail.visible=is911;$('carBtn').textContent=`CAR: ${key}`;$('speed').textContent='000';speed=0;gear=1;engineRPM=850;slipAmount=0;lateralVelocity=0;yawRate=0;elapsed=0;$('lap').textContent='TIME 00:00.0';updateAudio()}
@@ -459,9 +471,18 @@ $('carBtn').addEventListener('click',()=>{const keys=Object.keys(vehicleSpecs),i
 // Steering wheel angles and vehicle dynamics: bicycle model + high-grip friction-circle tyre limit.
 const WHEELBASE=2.85,MAX_STEER=.60,MAX_LAT_G=1.50,MAX_SPEED=83.333,ACCEL=6.8,BRAKE=9.5;
 const spec=()=>vehicleSpecs[selectedCar];
+// Simplified brake torque model: hydraulic/caliper calibration multiplied by
+// the front/rear effective rotor lever arm. Rotor thickness is retained as
+// hardware metadata (thermal capacity), not incorrectly treated as extra torque.
+function brakeDecel(){
+ const v=spec(),b=v.brakeRotors;if(!b)return v.brake||BRAKE;
+ const ref=.70*374+.30*345;
+ const lever=(v.brakeFrontBias*b.frontDia+(1-v.brakeFrontBias)*b.rearDia)/ref;
+ return (v.brakeHydraulic||v.brake||BRAKE)*lever;
+}
 function engineTorqueAt(rpm){const c=spec().torqueCurve;if(!c)return null;if(rpm<=c[0][0])return c[0][1];for(let i=1;i<c.length;i++){if(rpm<=c[i][0]){const a=c[i-1],b=c[i],t=(rpm-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*t;}}return c[c.length-1][1];}
 function drivetrainRPM(g=gear){const v=spec();if(!v.torqueCurve)return 850;const wheelRPM=speed/(2*Math.PI*v.wheelRadius)*60;return Math.max(850,wheelRPM*v.ratios[g-1]*v.finalDrive);}
-function engineAccel(){const v=spec();if(!v.torqueCurve)return ACCEL*v.accel;const rpm=drivetrainRPM();if(rpm>v.redline*1.015)return 0;const torque=engineTorqueAt(Math.min(v.redline,rpm));/* Torque-converter multiplication fades as the car gains speed. */const converter=1+.48*Math.exp(-Math.pow(speed/4.8,1.35));const wheelForce=torque*v.ratios[gear-1]*v.finalDrive*v.efficiency*converter/v.wheelRadius;const rawAccel=wheelForce/v.weight;return v.tractionG?Math.min(rawAccel,v.tractionG*9.81):rawAccel;}
+function engineAccel(rpmOverride=null){const v=spec();if(!v.torqueCurve)return ACCEL*v.accel;const rpm=rpmOverride??drivetrainRPM();if(rpm>v.redline*1.015)return 0;const torque=engineTorqueAt(Math.min(v.redline,rpm));/* Torque-converter multiplication fades as the car gains speed. */const converter=1+((v.torqueConverter??1.48)-1)*Math.exp(-Math.pow(speed/4.8,1.35));const wheelForce=torque*v.ratios[gear-1]*v.finalDrive*v.efficiency*converter/v.wheelRadius;const rawAccel=wheelForce/v.weight;return v.tractionG?Math.min(rawAccel,v.tractionG*9.81):rawAccel;}
 function longitudinalResistance(){const v=spec();if(!v.torqueCurve)return 0;const rho=1.225;const aero=.5*rho*(v.cdA||.64)*speed*speed/v.weight;const rolling=(v.rollingResistance||.012)*9.81;return aero+rolling;}
 let startP=curve.getPointAt(.02),startT=curve.getTangentAt(.02);let courseName="CITY";car.position.set(startP.x,0,startP.z);startT=startT.clone().multiplyScalar(-1);car.rotation.y=Math.atan2(-startT.x,-startT.z);
 let speed=0,steerInput=0,steerAxis=0,steerAngle=0,gas=false,braking=false,reverseMode=false,reverseRequest=false,L=false,R=false,started=false,paused=false,elapsed=0,prev=performance.now(),yawRate=0,lateralVelocity=0;
@@ -615,12 +636,11 @@ function resolveWallCollision(){
   // speed stores ONLY the longitudinal component; lateralVelocity is stored
   // separately. Using velocity.length() here counted the lateral component
   // twice on the next physics frame and could create a large speed spike.
-  const collisionSpeedCap=spec().torqueCurve?spec().top/3.6:MAX_SPEED*spec().top;
+  const collisionSpeedCap=500/3.6; // Numerical safety ceiling only; no vehicle speed limiter.
   speed=Math.min(collisionSpeedCap,Math.abs(fwd));
   lateralVelocity=sideways;
   yawRate*=.72;
-  // A collision that leaves the car effectively stationary resets the
-  // automatic transmission to first gear (not just the HUD indicator).
+  // Reset the automatic transmission when a collision leaves the car stopped.
   if(speed<.5){
    speed=0;
    gear=1;
@@ -665,24 +685,38 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.
  if(reverseRequest && speed<1.2) reverseMode=true;
  if(!reverseRequest && speed<1.2) reverseMode=false;
  let longitudinal=0;
+ const launchHold=!reverseMode&&!reverseRequest&&gas&&braking&&speed<2.0;
  if(reverseMode){
    // Reverse pedal mapping: GAS accelerates backwards; BRAKE slows/stops.
    if(gas) longitudinal=(spec().torqueCurve?engineAccel()*.62:ACCEL*.62*spec().accel)*throttleScale;
-   if(braking) longitudinal=-(spec().brake||BRAKE)*brakeScale;
+   if(braking) longitudinal=-brakeDecel()*brakeScale;
    if(!gas && !braking) longitudinal-=.8;
  }else if(reverseRequest){
    // Selecting REV while moving forward brakes the car to a stop first.
-   longitudinal=speed>0 ? -(spec().brake||BRAKE)*brakeScale : 0;
+   longitudinal=speed>0 ? -brakeDecel()*brakeScale : 0;
  }else{
-   if(gas) longitudinal=engineAccel()*throttleScale;
-   if(braking) longitudinal-=(spec().brake||BRAKE)*brakeScale;
-   else if(!gas) longitudinal-=(spec().torqueCurve?.18:.8);
+   // Brake + throttle at a standstill holds the car while the engine builds launch RPM.
+   if(launchHold){longitudinal=0;}
+   else {
+     if(gas) longitudinal=engineAccel(gas&&speed<2.0?spec().peakTorqueRPM:null)*throttleScale;
+     if(braking) longitudinal-=brakeDecel()*brakeScale;
+     else if(!gas) longitudinal-=(spec().torqueCurve?.18:.8);
+   }
  }
  if(shiftTimer>0){shiftTimer=Math.max(0,shiftTimer-dt);if(gas)longitudinal*=.72;}
  // M340i-specific road load: aerodynamic drag rises with speed squared and
  // rolling resistance remains present while coasting. No 250 km/h limiter.
  if(spec().torqueCurve)longitudinal-=longitudinalResistance();
- speed=THREE.MathUtils.clamp(speed+longitudinal*dt,0,spec().torqueCurve?spec().top/3.6:MAX_SPEED*spec().top);
+ speed=THREE.MathUtils.clamp(speed+longitudinal*dt,0,500/3.6); // No factory speed limiter; 500 km/h is a numerical safety ceiling.
+ // M3 / 911 / GR86 automatic-transmission stop logic: once effectively stopped,
+ // return to 1st gear instead of remaining in a tall gear after braking.
+ // Keep M340i's existing shift behavior unchanged.
+ if(selectedCar!=='M340i' && !reverseMode && !gas && speed<0.25){
+   // Only snap to a full stop while coasting/braking. If throttle is applied,
+   // preserve sub-0.25 m/s speed so the car can build momentum from rest.
+   speed=0;
+   if(gear!==1){gear=1;shiftTimer=0;}
+ }
  // 8-speed automatic: staged upshifts/downshifts using all eight ratios.
  // Ratios are representative of the ZF 8HP family; this is a simplified model.
  const ratios=spec().ratios||[5.250,3.360,2.172,1.720,1.316,1.000,.822,.640];
@@ -694,9 +728,9 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.
  // so the transmission does not remain stuck in 6th/7th near the speed limiter.
  const upshiftByGear=spec().torqueCurve?Array(spec().gears).fill(spec().shiftRPM):[6200,6200,6200,6000,5200,4400,3900,99999];
  const upshiftRPM=gas?(throttleScale>.78?upshiftByGear[gear-1]:Math.min(spec().torqueCurve?5600:4800,upshiftByGear[gear-1])):99999;
- if(!reverseMode && shiftTimer<=0 && gas && gear<spec().gears && calculatedRPM>=upshiftRPM){
+ if(!reverseMode && !launchHold && shiftTimer<=0 && gas && gear<spec().gears && calculatedRPM>=upshiftRPM){
    gear++;shiftTimer=.24;
- } else if(!reverseMode && shiftTimer<=0 && (braking || !gas) && gear>1){
+ } else if(!reverseMode && !gas && shiftTimer<=0 && gear>1){
    // Shift down when the NEXT lower gear would be around 3,000–3,300 rpm.
    // This makes high-speed deceleration step down progressively instead of
    // waiting until low speed and cascading through several gears.
@@ -712,8 +746,8 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.
    if(lowerRPM<6200){gear--;shiftTimer=.24;}
  }
  calculatedRPM=rpmAt(gear);
- engineRPM=THREE.MathUtils.clamp(calculatedRPM+(gas?220:0),850,spec().redline||6800);
- if(shiftTimer>0){const progress=1-shiftTimer/.24;engineRPM=THREE.MathUtils.lerp(engineRPM,Math.max(1700,calculatedRPM*.78),Math.max(0,1-progress));}
+ engineRPM=launchHold?spec().redline:THREE.MathUtils.clamp(calculatedRPM+(gas?220:0),850,spec().redline||6800);
+ if(shiftTimer>0&&!launchHold){const progress=1-shiftTimer/.24;engineRPM=THREE.MathUtils.lerp(engineRPM,Math.max(1700,calculatedRPM*.78),Math.max(0,1-progress));}
  let desired=steerAxis!==0?steerAxis:((R?1:0)-(L?1:0));
  // In reverse, steering response is inverted relative to the vehicle's forward direction.
  if(reverseMode) desired=-desired;
@@ -721,69 +755,43 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-prev)/1000,.
  const deadZone=.085;
  desired=Math.abs(desired)<deadZone?0:Math.sign(desired)*Math.pow((Math.abs(desired)-deadZone)/(1-deadZone),1.22);
  steerInput=THREE.MathUtils.damp(steerInput,desired,8.5,dt);
- // Progressive steering authority. Keep the steering input separate from tyre response.
+ // Progressive steering authority: less steering lock at speed, but still enough
+ // authority for a deliberate countersteer.
  let speedFactor=1/(1+Math.pow(speed/38,1.20)*.25);
  let targetAngle=steerInput*MAX_STEER*spec().steer*speedFactor;
  steerAngle=THREE.MathUtils.damp(steerAngle,targetAngle,5.2,dt);
  const v=Math.max(speed,.1);
+ let desiredYaw=v/(spec().wheelbase||WHEELBASE)*Math.tan(steerAngle);
+ // High-grip tyre assumption: 1.50 g peak combined tyre-force capacity.
+ // Braking/acceleration consumes part of the same grip budget (friction circle).
+ const requestedLateralG=Math.abs(desiredYaw*v/9.81);
+ const longitudinalGForTyres=Math.abs(longitudinal/9.81);
+ const baseTireLimit=(spec().maxLatG||MAX_LAT_G)*spec().grip;
+ // Load transfer: acceleration/braking shifts axle load; cornering shifts load
+ // across the tyres. Load sensitivity prevents transferred load from creating
+ // unrealistically more total grip on the heavily loaded outside tyres.
  const dyn=spec().suspension?spec():null;
- if(dyn && selectedCar==='M340i' && speed>=3.5){
-   // M340i single-track vehicle model: front/rear slip angles create lateral
-   // tyre forces; axle forces are capped by the combined longitudinal/lateral grip budget.
-   const mass=dyn.weight, wb=dyn.wheelbase, a=wb*(1-(dyn.frontStaticLoad||.51)), b=wb-a;
-   const vx=Math.max(speed,1.0), vy=lateralVelocity, r=yawRate;
-   const mu=(dyn.maxLatG||1.08);
-   const ax=Math.max(-mu*9.81,Math.min(mu*9.81,longitudinal));
-   // xDrive shares drive/braking force across both axles. Do not charge the
-   // full vehicle acceleration against each axle's lateral grip budget.
-   // A modest combined-slip allowance preserves realistic launch traction
-   // without making a straight-line acceleration feel like a constant skid.
-   const frontDriveShare=dyn.frontGripShare||.49;
-   const rearDriveShare=1-frontDriveShare;
-   const frontLoadShare=dyn.frontStaticLoad||.51;
-   const frontLongUse=Math.min(.72,Math.abs(ax)*frontDriveShare/(mu*9.81*Math.max(.35,frontLoadShare)));
-   const rearLongUse=Math.min(.72,Math.abs(ax)*rearDriveShare/(mu*9.81*Math.max(.35,1-frontLoadShare)));
-   const frontCombinedScale=Math.sqrt(Math.max(.48,1-frontLongUse*frontLongUse));
-   const rearCombinedScale=Math.sqrt(Math.max(.48,1-rearLongUse*rearLongUse));
-   // Longitudinal load transfer: acceleration unloads the front axle, braking loads it.
-   const totalFz=mass*9.81;
-   const frontFz=Math.max(totalFz*.30,totalFz*(dyn.frontStaticLoad||.51)-mass*ax*(dyn.cgHeight||.54)/wb);
-   const rearFz=Math.max(totalFz*.30,totalFz-frontFz);
-   // Lateral load transfer reduces total axle grip slightly because tyres are load-sensitive.
-   const lateralG=Math.abs(vx*r)/9.81;
-   const lateralTransfer=Math.min(.22,lateralG*(dyn.cgHeight||.54)/(((dyn.trackFront||1.58)+(dyn.trackRear||1.57))*.5));
-   const loadGripScale=1-(dyn.loadSensitivity||.12)*lateralTransfer*3.0;
-   const frontCap=frontFz*mu*frontCombinedScale*loadGripScale;
-   const rearCap=rearFz*mu*rearCombinedScale*loadGripScale;
-   const alphaFront=steerAngle-Math.atan2(vy+a*r,vx);
-   const alphaRear=-Math.atan2(vy-b*r,vx);
-   const rawFront=(dyn.corneringStiffnessFront||88000)*alphaFront;
-   const rawRear=(dyn.corneringStiffnessRear||96000)*alphaRear;
-   const fyFront=frontCap*Math.tanh(rawFront/Math.max(frontCap,1));
-   const fyRear=rearCap*Math.tanh(rawRear/Math.max(rearCap,1));
-   const yawMoment=a*fyFront-b*fyRear;
-   const yawAcceleration=yawMoment/(dyn.yawInertia||2850);
-   const lateralAcceleration=(fyFront+fyRear)/mass-vx*r;
-   yawRate+=yawAcceleration*dt;
-   lateralVelocity+=lateralAcceleration*dt;
-   // Straight-line stability: with the steering centered, let the tyres
-   // dissipate small residual lateral motion instead of carrying a tiny
-   // numerical drift indefinitely. This is a light correction, not a yaw lock.
-   if(Math.abs(steerInput)<.035){
-     lateralVelocity=THREE.MathUtils.damp(lateralVelocity,0,1.8,dt);
-     yawRate=THREE.MathUtils.damp(yawRate,0,1.25,dt);
-   }
-   // Numerical/physical guards for abrupt mobile touch inputs and collisions.
-   yawRate=THREE.MathUtils.clamp(yawRate,-1.65,1.65);
-   lateralVelocity=THREE.MathUtils.clamp(lateralVelocity,-Math.max(3,v*.30),Math.max(3,v*.30));
- }else{
-   // Legacy handling for vehicles without model-specific axle data.
-   const desiredYaw=v/(spec().wheelbase||WHEELBASE)*Math.tan(steerAngle);
-   const maxYaw=(spec().maxLatG||MAX_LAT_G)*spec().grip*9.81/v;
-   yawRate=THREE.MathUtils.damp(yawRate,THREE.MathUtils.clamp(desiredYaw,-maxYaw,maxYaw),6.0,dt);
-   lateralVelocity=THREE.MathUtils.damp(lateralVelocity,0,6.0,dt);
- }
- if(Math.abs(steerInput)<.025 && speed<1.5){
+ const longitudinalTransfer=dyn?Math.min(.22,Math.abs(longitudinalGForTyres)*(dyn.cgHeight||.54)/(dyn.wheelbase||WHEELBASE)):0;
+ const lateralTransfer=dyn?Math.min(.24,Math.abs(yawRate*speed/9.81)*(dyn.cgHeight||.54)/(((dyn.trackFront||1.58)+(dyn.trackRear||1.57))*.5)):0;
+ const transferPenalty=dyn?1-(dyn.loadSensitivity||.12)*(longitudinalTransfer*longitudinalTransfer+lateralTransfer*lateralTransfer)*18:1;
+ const effectiveTireLimit=baseTireLimit*Math.max(.90,transferPenalty);
+ const lateralGripG=Math.sqrt(Math.max(.20,effectiveTireLimit*effectiveTireLimit-
+   Math.min(longitudinalGForTyres,effectiveTireLimit*.98)**2));
+ const maxYaw=lateralGripG*9.81/v;
+ desiredYaw=THREE.MathUtils.clamp(desiredYaw,-maxYaw,maxYaw);
+
+ // Stable baseline: the car tracks straight when steering is neutral.
+ // Rear slip appears only when requested cornering exceeds the remaining grip.
+ const cornerDemand=requestedLateralG;
+ const highSpeedFactor=THREE.MathUtils.smoothstep(v,24,38);
+ const overLimit=THREE.MathUtils.clamp((cornerDemand-lateralGripG)*.55,0,.38)*highSpeedFactor;
+ const turnSign=Math.sign(desiredYaw || yawRate || 1);
+ // No automatic countersteer impulse: the rear only steps out beyond the grip limit.
+ const rearSlipTarget=-turnSign*v*overLimit*.035;
+ lateralVelocity=THREE.MathUtils.damp(lateralVelocity,rearSlipTarget,overLimit>0?3.0:6.5,dt);
+ const yawTarget=desiredYaw + turnSign*overLimit*.035;
+ yawRate=THREE.MathUtils.damp(yawRate,yawTarget,6.0,dt);
+ if(Math.abs(steerInput)<.025){
    yawRate=THREE.MathUtils.damp(yawRate,0,5.5,dt);
    lateralVelocity=THREE.MathUtils.damp(lateralVelocity,0,6.0,dt);
  }
